@@ -106,12 +106,80 @@
     .sign-line { border-bottom: 1px solid #334155; height: 26px; margin-bottom: 4px; }
     .banner-edit { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; padding: 10px 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 600; }
     @media print {
-      body { background: #fff !important; }
-      .no-print { display: none !important; }
-      .app-shell { box-shadow: none !important; max-width: 100% !important; }
-      .modal-backdrop { position: static !important; background: #fff !important; padding: 0 !important; display: block !important; }
-      .modal { max-width: 100% !important; max-height: none !important; box-shadow: none !important; }
-      .modal-body { padding: 0 !important; overflow: visible !important; }
+       @page { size: A4 portrait; margin: 10mm; }
+      html, body {
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      body * { visibility: hidden !important; }
+      .no-print, .modal-backdrop:not(#docViewModal) { display: none !important; }
+
+      #docViewModal,
+      #docViewModal .modal,
+      #docViewModal .modal-body,
+      #docViewContent,
+      #docViewContent * {
+        visibility: visible !important;
+      }
+      #docViewModal {
+        position: static !important;
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #fff !important;
+        overflow: visible !important;
+      }
+      #docViewModal .modal,
+      #docViewModal .modal.wide {
+        position: static !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        max-height: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+      #docViewModal .modal-body {
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      .pdf-doc {
+        padding: 0 !important;
+        font-size: 12px !important;
+        line-height: 1.35 !important;
+      }
+      .pdf-header {
+        margin-bottom: 10px !important;
+        padding-bottom: 8px !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .pdf-table {
+        width: 100% !important;
+        table-layout: fixed;
+        margin-bottom: 10px !important;
+      }
+      .pdf-table thead { display: table-header-group; }
+      .pdf-table th, .pdf-table td {
+        padding: 5px 6px !important;
+        font-size: 11.5px !important;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+      }
+      .pdf-table th {
+        background: #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .pdf-summary, .pdf-signs, tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
     }
   </style>
 </head>
