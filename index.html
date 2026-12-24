@@ -109,80 +109,23 @@
     .pdf-signs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; margin-top: 24px; }
     .sign-line { border-bottom: 1px solid #334155; height: 26px; margin-bottom: 4px; }
     .banner-edit { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; padding: 10px 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 600; }
+    .info-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
     @media print {
       @page { size: A4 portrait; margin: 10mm; }
-      html, body {
-        background: #fff !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        width: 100% !important;
-        height: auto !important;
-        overflow: visible !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
+      html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; width: 100% !important; height: auto !important; overflow: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       body * { visibility: hidden !important; }
       .no-print, .modal-backdrop:not(#docViewModal) { display: none !important; }
-      #docViewModal,
-      #docViewModal .modal,
-      #docViewModal .modal-body,
-      #docViewContent,
-      #docViewContent * {
-        visibility: visible !important;
-      }
-      #docViewModal {
-        position: static !important;
-        display: block !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        background: #fff !important;
-        overflow: visible !important;
-      }
-      #docViewModal .modal,
-      #docViewModal .modal.wide {
-        position: static !important;
-        max-width: 100% !important;
-        width: 100% !important;
-        max-height: none !important;
-        box-shadow: none !important;
-        border-radius: 0 !important;
-        overflow: visible !important;
-      }
-      #docViewModal .modal-body {
-        padding: 0 !important;
-        overflow: visible !important;
-      }
-      .pdf-doc {
-        padding: 0 !important;
-        font-size: 12px !important;
-        line-height: 1.35 !important;
-      }
-      .pdf-header {
-        margin-bottom: 10px !important;
-        padding-bottom: 8px !important;
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
-      .pdf-table {
-        width: 100% !important;
-        table-layout: fixed;
-        margin-bottom: 10px !important;
-      }
+      #docViewModal, #docViewModal .modal, #docViewModal .modal-body, #docViewContent, #docViewContent * { visibility: visible !important; }
+      #docViewModal { position: static !important; display: block !important; padding: 0 !important; margin: 0 !important; background: #fff !important; overflow: visible !important; }
+      #docViewModal .modal, #docViewModal .modal.wide { position: static !important; max-width: 100% !important; width: 100% !important; max-height: none !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
+      #docViewModal .modal-body { padding: 0 !important; overflow: visible !important; }
+      .pdf-doc { padding: 0 !important; font-size: 12px !important; line-height: 1.35 !important; }
+      .pdf-header { margin-bottom: 10px !important; padding-bottom: 8px !important; break-inside: avoid; page-break-inside: avoid; }
+      .pdf-table { width: 100% !important; table-layout: fixed; margin-bottom: 10px !important; }
       .pdf-table thead { display: table-header-group; }
-      .pdf-table th, .pdf-table td {
-        padding: 5px 6px !important;
-        font-size: 11.5px !important;
-        word-wrap: break-word;
-        overflow-wrap: break-word;
-      }
-      .pdf-table th {
-        background: #e2e8f0 !important;
-        color: #0f172a !important;
-      }
-      .pdf-summary, .pdf-signs, tr {
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
+      .pdf-table th, .pdf-table td { padding: 5px 6px !important; font-size: 11.5px !important; word-wrap: break-word; overflow-wrap: break-word; }
+      .pdf-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .pdf-summary, .pdf-signs, tr { break-inside: avoid; page-break-inside: avoid; }
     }
   </style>
 </head>
@@ -196,7 +139,7 @@
         <div class="brand-icon">C</div>
         <div>
           <h1 id="headerTitle" class="brand-title">Count v9</h1>
-          <p class="brand-sub">Партії • Списання • Пальне • Роботи PDF • Історія</p>
+          <p class="brand-sub">Партії • Коригування • Пальне • Роботи PDF • Історія</p>
         </div>
       </div>
       <div class="header-actions">
@@ -222,6 +165,32 @@
       <button type="button" class="nav-btn" data-tab="operations"><span class="ico">⇄</span><span>Операції</span></button>
       <button type="button" class="nav-btn" data-tab="tools"><span class="ico">🛠️</span><span>Інструмент</span></button>
     </nav>
+  </div>
+
+  <!-- MODAL: Batch Delete / Adjustment -->
+  <div id="batchDeleteModal" class="modal-backdrop hidden no-print">
+    <div class="modal">
+      <div class="modal-head"><span>🗑️ Видалення партії із залишків</span><button type="button" class="close-btn" data-close="batchDeleteModal">&times;</button></div>
+      <div class="modal-body stack">
+        <div id="batchDeleteInfo" class="info-box stack"></div>
+        <div>
+          <label class="field-label">Причина / коментар коригування</label>
+          <input type="text" id="batchAdjReason" placeholder="Напр. Фантомний залишок після видалення пробного ордера">
+        </div>
+        <div>
+          <label class="field-label">Фінансовий вплив документа коригування</label>
+          <select id="batchAdjFinance">
+            <option value="none">Без фінансової проводки (технічне коригування)</option>
+            <option value="expense">Записати у витрати (списання вартості)</option>
+            <option value="income">Записати у доходи (сторнування витрати)</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <button type="button" id="btnDeleteBatchOnly" class="btn btn-light">Просто видалити</button>
+          <button type="button" id="btnDeleteBatchWithDoc" class="btn btn-warning">📄 Видалити + Коригування</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL: Alerts / Notifications -->
@@ -427,6 +396,7 @@
       var openPdfAfterSubmit = false;
       var editingDocId = null, viewingDocId = null;
       var itemModalFromIncome = false;
+      var pendingBatchDeleteIds = [];
 
       var pickerContext = null;
       var pickerSelected = {};
@@ -597,7 +567,7 @@
         if (!st) return 0;
         var take = Math.min(Number(st.qty || 0), Number(qty || 0));
         st.qty = Number((Number(st.qty || 0) - take).toFixed(2));
-        if (st.qty <= 0) state.stock = state.stock.filter(function (s) { return s.batchId !== batchId; });
+        if (st.qty <= 0.001) state.stock = state.stock.filter(function (s) { return s.batchId !== batchId; });
         return take;
       }
       function consumeFIFO(whId, itemId, qty) {
@@ -611,6 +581,89 @@
           rem = Number((rem - take).toFixed(2));
         }
         return { taken: Number((qty - rem).toFixed(2)), missing: rem, cost: cost };
+      }
+
+      function findOrphanBatches() {
+        var docIds = {};
+        state.documents.forEach(function (d) { docIds[d.id] = true; });
+        var catIds = {};
+        state.catalog.forEach(function (c) { catIds[c.id] = true; });
+        return state.stock.filter(function (s) {
+          var noCatalog = !catIds[s.itemId];
+          var missingIncomeDoc = !!(s.docId && s.docId !== 'initial' && !docIds[s.docId]);
+          var zeroOrTiny = Number(s.qty || 0) <= 0.001;
+          var whMissing = !!(s.warehouseId && !state.warehouses.some(function (w) { return w.id === s.warehouseId; }));
+          return noCatalog || missingIncomeDoc || zeroOrTiny || whMissing;
+        });
+      }
+
+      function openBatchDeleteModal(batchIds, defaultReason) {
+        var list = state.stock.filter(function (s) { return batchIds.indexOf(s.batchId) !== -1; });
+        if (!list.length) return;
+        pendingBatchDeleteIds = list.map(function (s) { return s.batchId; });
+        var totalSum = list.reduce(function (sum, s) { return sum + Number(s.qty || 0) * Number(s.purchasePrice || 0); }, 0);
+        document.getElementById('batchDeleteInfo').innerHTML =
+          list.map(function (s) {
+            var c = getCatalogItem(s.itemId);
+            return '<div><strong>' + esc(formatItemTitle(c, 'Невідомий товар #' + s.itemId)) + '</strong> • ' + esc(getWhName(s.warehouseId)) + ' • ' + s.qty + ' ' + esc(c ? c.unit : 'од.') + ' × ' + fmtMoney(s.purchasePrice) + '</div>';
+          }).join('') +
+          '<div class="muted">Орієнтовна сума: <strong>' + fmtMoney(totalSum) + '</strong></div>';
+        document.getElementById('batchAdjReason').value = defaultReason || (list.length > 1 ? 'Очистка осиротілих партій' : 'Ручне коригування залишку партії');
+        document.getElementById('batchAdjFinance').value = 'none';
+        openModal('batchDeleteModal');
+      }
+
+      function executeBatchDelete(createAdjustmentDoc) {
+        if (!pendingBatchDeleteIds.length) return;
+        var reason = (document.getElementById('batchAdjReason').value || '').trim() || 'Коригування залишків';
+        var finMode = document.getElementById('batchAdjFinance').value || 'none';
+        var toDelete = state.stock.filter(function (s) { return pendingBatchDeleteIds.indexOf(s.batchId) !== -1; });
+        var delSet = {};
+        toDelete.forEach(function (s) { delSet[s.batchId] = true; });
+        state.stock = state.stock.filter(function (s) { return !delSet[s.batchId]; });
+
+        if (createAdjustmentDoc && toDelete.length) {
+          var lines = toDelete.map(function (s) {
+            var c = getCatalogItem(s.itemId);
+            var qty = Number(s.qty || 0);
+            var price = Number(s.purchasePrice || 0);
+            return {
+              batchId: s.batchId,
+              batchDoc: s.docNumber || '',
+              itemId: s.itemId,
+              name: formatItemTitle(c, 'Невідомий товар #' + s.itemId),
+              unit: c ? c.unit : 'од.',
+              warehouseId: s.warehouseId,
+              qty: qty,
+              price: price,
+              sum: Number((qty * price).toFixed(2))
+            };
+          });
+          var total = Number(lines.reduce(function (acc, l) { return acc + l.sum; }, 0).toFixed(2));
+          var doc = {
+            id: uid('doc'),
+            type: 'adjustment',
+            docNumber: nextDocNum('КР'),
+            date: todayISO(),
+            warehouseId: toDelete[0].warehouseId || '',
+            counterpartyId: '',
+            objectName: reason,
+            adjFinance: finMode,
+            lines: lines,
+            workLines: [],
+            total: total
+          };
+          state.documents.unshift(doc);
+          applyDocumentEffects(doc);
+          showToast('Партію видалено, створено ' + doc.docNumber);
+        } else {
+          showToast('Партію видалено із залишків');
+        }
+
+        pendingBatchDeleteIds = [];
+        closeModal('batchDeleteModal');
+        saveState();
+        render();
       }
 
       function revertDocumentEffects(doc) {
@@ -627,6 +680,10 @@
         } else if (doc.type === 'assembly') {
           if (doc.outputItemId) consumeFIFO(doc.warehouseId, doc.outputItemId, doc.outputQty || 1);
           (doc.lines || []).forEach(function (l) { addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.price, doc.docNumber, doc.date, ''); });
+        } else if (doc.type === 'adjustment') {
+          (doc.lines || []).forEach(function (l) {
+            if (getCatalogItem(l.itemId)) addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.price, l.batchDoc || doc.docNumber, doc.date, '');
+          });
         }
         state.transactions = state.transactions.filter(function (t) { return t.docId !== doc.id; });
       }
@@ -663,12 +720,29 @@
         } else if (doc.type === 'fuel') {
           var fNote = (doc.vehicle ? doc.vehicle + ' • ' : '') + (doc.odometer ? doc.odometer + ' км' : '') + (doc.liters ? ' • ' + doc.liters + ' л' : '') + (doc.note ? ' • ' + doc.note : '');
           state.transactions.unshift({ id: uid('tx'), type: 'expense', source: 'fuel_doc', docId: doc.id, date: doc.date, amount: Number(doc.total || 0), category: 'Пальне', counterpartyId: '', objectName: doc.vehicle || 'Пальне', note: fNote || ('Пальне ' + doc.docNumber) });
+        } else if (doc.type === 'adjustment' && (doc.adjFinance === 'expense' || doc.adjFinance === 'income')) {
+          state.transactions.unshift({
+            id: uid('tx'),
+            type: doc.adjFinance,
+            source: 'adjustment_doc',
+            docId: doc.id,
+            date: doc.date,
+            amount: Number(doc.total || 0),
+            category: 'Коригування залишків',
+            counterpartyId: '',
+            objectName: doc.objectName || 'Коригування',
+            note: 'Коригування ' + doc.docNumber + (doc.objectName ? ' • ' + doc.objectName : '')
+          });
         }
       }
 
       function startEditDocument(docId) {
         var doc = state.documents.find(function (d) { return d.id === docId; });
         if (!doc) return;
+        if (doc.type === 'adjustment') {
+          showToast('Документ коригування краще видалити та створити заново', 'warning');
+          return;
+        }
         revertDocumentEffects(doc);
         saveState();
         editingDocId = doc.id;
@@ -699,7 +773,6 @@
         render();
       }
 
-      /* ============== MULTI-SELECT PICKER ============== */
       function openPicker(ctx) {
         pickerContext = ctx;
         pickerSelected = {};
@@ -725,12 +798,7 @@
             var hay = (c.name + ' ' + (c.manufacturer || '') + ' ' + (c.model || '') + ' ' + (c.category || '') + ' ' + (c.sku || '')).toLowerCase();
             return !q || hay.indexOf(q) !== -1;
           }).map(function (c) {
-            return {
-              id: c.id,
-              title: formatItemTitle(c),
-              meta: (c.category || 'Інше') + (c.sku ? ' • SKU ' + c.sku : '') + ' • Залишок: ' + getTotalStockQty(c.id) + ' ' + c.unit,
-              right: 'Закупка: ' + fmtMoney(c.purchasePrice) + ' / Продаж: ' + fmtMoney(c.salePrice)
-            };
+            return { id: c.id, title: formatItemTitle(c), meta: (c.category || 'Інше') + (c.sku ? ' • SKU ' + c.sku : '') + ' • Залишок: ' + getTotalStockQty(c.id) + ' ' + c.unit, right: 'Закупка: ' + fmtMoney(c.purchasePrice) + ' / Продаж: ' + fmtMoney(c.salePrice) };
           });
         }
         if (mode === 'exp_batches' || mode === 'wo_batches') {
@@ -741,12 +809,7 @@
             return !q || hay.indexOf(q) !== -1;
           }).map(function (s) {
             var c = getCatalogItem(s.itemId);
-            return {
-              id: s.batchId,
-              title: formatItemTitle(c),
-              meta: esc(getWhName(s.warehouseId)) + ' • Прихід ' + esc(s.docNumber || '—') + ' (' + esc(s.date || '') + ') • Залишок: ' + s.qty + ' ' + c.unit,
-              right: 'Вхід: ' + fmtMoney(s.purchasePrice) + ' • Продаж: ' + fmtMoney(c.salePrice)
-            };
+            return { id: s.batchId, title: formatItemTitle(c), meta: esc(getWhName(s.warehouseId)) + ' • Прихід ' + esc(s.docNumber || '—') + ' (' + esc(s.date || '') + ') • Залишок: ' + s.qty + ' ' + c.unit, right: 'Вхід: ' + fmtMoney(s.purchasePrice) + ' • Продаж: ' + fmtMoney(c.salePrice) };
           });
         }
         if (mode === 'exp_works') {
@@ -754,12 +817,7 @@
             var hay = (w.name + ' ' + (w.note || '') + ' ' + (w.unit || '')).toLowerCase();
             return !q || hay.indexOf(q) !== -1;
           }).map(function (w) {
-            return {
-              id: w.id,
-              title: w.name,
-              meta: 'Од.: ' + esc(w.unit) + (w.note ? ' • Примітка: ' + esc(w.note) : ''),
-              right: fmtMoney(w.price)
-            };
+            return { id: w.id, title: w.name, meta: 'Од.: ' + esc(w.unit) + (w.note ? ' • Примітка: ' + esc(w.note) : ''), right: fmtMoney(w.price) };
           });
         }
         return [];
@@ -775,10 +833,7 @@
             var isChk = !!pickerSelected[r.id];
             return '<label class="picker-row ' + (isChk ? 'checked' : '') + '" data-pick-id="' + esc(r.id) + '">' +
               '<input type="checkbox" ' + (isChk ? 'checked' : '') + '>' +
-              '<div style="flex:1; min-width:0;">' +
-                '<div class="row-between"><strong>' + esc(r.title) + '</strong><span class="badge badge-info">' + esc(r.right) + '</span></div>' +
-                '<div class="muted" style="margin-top:4px;">' + r.meta + '</div>' +
-              '</div>' +
+              '<div style="flex:1; min-width:0;"><div class="row-between"><strong>' + esc(r.title) + '</strong><span class="badge badge-info">' + esc(r.right) + '</span></div><div class="muted" style="margin-top:4px;">' + r.meta + '</div></div>' +
             '</label>';
           }).join('');
         }
@@ -791,39 +846,19 @@
         var ids = Object.keys(pickerSelected).filter(function (k) { return pickerSelected[k]; });
         var mode = pickerContext.mode;
         if (mode === 'inc_catalog') {
-          ids.forEach(function (id) {
-            var it = getCatalogItem(id); if (!it) return;
-            incDraft.lines.push({ itemId: it.id, name: formatItemTitle(it), unit: it.unit, warehouseId: incDraft.warehouseId, qty: 1, price: it.purchasePrice });
-          });
+          ids.forEach(function (id) { var it = getCatalogItem(id); if (it) incDraft.lines.push({ itemId: it.id, name: formatItemTitle(it), unit: it.unit, warehouseId: incDraft.warehouseId, qty: 1, price: it.purchasePrice }); });
         } else if (mode === 'exp_batches') {
-          ids.forEach(function (bid) {
-            var st = state.stock.find(function (s) { return s.batchId === bid; }); if (!st) return;
-            var c = getCatalogItem(st.itemId); if (!c) return;
-            expDraft.lines.push({ batchId: st.batchId, batchDoc: st.docNumber, itemId: st.itemId, name: formatItemTitle(c), unit: c.unit, warehouseId: st.warehouseId, qty: 1, purchasePrice: st.purchasePrice, price: c.salePrice });
-          });
+          ids.forEach(function (bid) { var st = state.stock.find(function (s) { return s.batchId === bid; }); if (!st) return; var c = getCatalogItem(st.itemId); if (c) expDraft.lines.push({ batchId: st.batchId, batchDoc: st.docNumber, itemId: st.itemId, name: formatItemTitle(c), unit: c.unit, warehouseId: st.warehouseId, qty: 1, purchasePrice: st.purchasePrice, price: c.salePrice }); });
         } else if (mode === 'exp_works') {
-          ids.forEach(function (wid) {
-            var w = getWork(wid); if (!w) return;
-            expDraft.workLines.push({ workId: w.id, name: w.name, unit: w.unit, note: w.note || '', qty: 1, price: w.price });
-          });
+          ids.forEach(function (wid) { var w = getWork(wid); if (w) expDraft.workLines.push({ workId: w.id, name: w.name, unit: w.unit, note: w.note || '', qty: 1, price: w.price }); });
         } else if (mode === 'wo_batches') {
-          ids.forEach(function (bid) {
-            var wst = state.stock.find(function (s) { return s.batchId === bid; }); if (!wst) return;
-            var wc = getCatalogItem(wst.itemId); if (!wc) return;
-            writeoffDraft.lines.push({ batchId: wst.batchId, batchDoc: wst.docNumber, itemId: wst.itemId, name: formatItemTitle(wc), unit: wc.unit, warehouseId: wst.warehouseId, qty: 1, purchasePrice: wst.purchasePrice });
-          });
+          ids.forEach(function (bid) { var wst = state.stock.find(function (s) { return s.batchId === bid; }); if (!wst) return; var wc = getCatalogItem(wst.itemId); if (wc) writeoffDraft.lines.push({ batchId: wst.batchId, batchDoc: wst.docNumber, itemId: wst.itemId, name: formatItemTitle(wc), unit: wc.unit, warehouseId: wst.warehouseId, qty: 1, purchasePrice: wst.purchasePrice }); });
         } else if (mode === 'asm_catalog') {
-          ids.forEach(function (id) {
-            var ait = getCatalogItem(id); if (!ait) return;
-            asmDraft.components.push({ itemId: ait.id, name: formatItemTitle(ait), unit: ait.unit, qty: 1, price: ait.purchasePrice });
-          });
+          ids.forEach(function (id) { var ait = getCatalogItem(id); if (ait) asmDraft.components.push({ itemId: ait.id, name: formatItemTitle(ait), unit: ait.unit, qty: 1, price: ait.purchasePrice }); });
         }
-        pickerContext = null;
-        closeModal('pickerModal');
-        render();
+        pickerContext = null; closeModal('pickerModal'); render();
       }
 
-      /* ============== RENDERERS ============== */
       function navigate(tab) {
         currentTab = tab;
         document.querySelectorAll('.nav-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
@@ -838,10 +873,7 @@
         state.transactions.forEach(function (t) {
           var amt = Number(t.amount || 0);
           if (t.type === 'income') inc += amt;
-          else {
-            exp += amt;
-            if (t.source === 'fuel_doc' || t.category === 'Пальне') fuel += amt;
-          }
+          else { exp += amt; if (t.source === 'fuel_doc' || t.category === 'Пальне') fuel += amt; }
         });
         return { income: inc, expense: exp, fuel: fuel, net: inc - exp, ratio: inc > 0 ? Math.round((exp / inc) * 100) : (exp > 0 ? 100 : 0) };
       }
@@ -864,49 +896,30 @@
       function renderDashboard() {
         var cost = state.stock.reduce(function (s, st) { return s + Number(st.qty || 0) * Number(st.purchasePrice || 0); }, 0);
         var fin = getFinanceStats();
-
         var filteredTx = [];
         var listTitle = '';
-        if (finGroupFilter === 'stock') {
-          listTitle = 'Залишки по партіях';
-        } else if (finGroupFilter === 'income') {
-          listTitle = 'Операції: Доходи';
-          filteredTx = state.transactions.filter(function (t) { return t.type === 'income'; });
-        } else if (finGroupFilter === 'expense') {
-          listTitle = 'Операції: Витрати';
-          filteredTx = state.transactions.filter(function (t) { return t.type === 'expense'; });
-        } else if (finGroupFilter === 'fuel') {
-          listTitle = 'Операції: Пальне';
-          filteredTx = state.transactions.filter(function (t) { return t.source === 'fuel_doc' || t.category === 'Пальне'; });
-        } else if (finGroupFilter === 'balance') {
-          listTitle = 'Операції: Баланс (всі обороти)';
-          filteredTx = state.transactions.slice();
-        }
+        if (finGroupFilter === 'stock') listTitle = 'Залишки по партіях';
+        else if (finGroupFilter === 'income') { listTitle = 'Операції: Доходи'; filteredTx = state.transactions.filter(function (t) { return t.type === 'income'; }); }
+        else if (finGroupFilter === 'expense') { listTitle = 'Операції: Витрати'; filteredTx = state.transactions.filter(function (t) { return t.type === 'expense'; }); }
+        else if (finGroupFilter === 'fuel') { listTitle = 'Операції: Пальне'; filteredTx = state.transactions.filter(function (t) { return t.source === 'fuel_doc' || t.category === 'Пальне'; }); }
+        else if (finGroupFilter === 'balance') { listTitle = 'Операції: Баланс (всі обороти)'; filteredTx = state.transactions.slice(); }
 
         var drillHtml = '';
         if (finGroupFilter !== 'all') {
-          var bodyRows = '';
-          if (finGroupFilter === 'stock') {
-            bodyRows = state.stock.length ? state.stock.map(function (s) {
-              var c = getCatalogItem(s.itemId);
-              return '<div class="alert-row"><div><strong>' + esc(formatItemTitle(c)) + '</strong><div class="muted">' + esc(getWhName(s.warehouseId)) + ' • ' + s.qty + ' ' + esc(c ? c.unit : '') + '</div></div><strong>' + fmtMoney(Number(s.qty || 0) * Number(s.purchasePrice || 0)) + '</strong></div>';
-            }).join('') : '<div class="muted">Залишків немає.</div>';
-          } else {
-            bodyRows = filteredTx.length ? filteredTx.map(function (t) {
-              var cpName = getCounterpartyName(t.counterpartyId);
-              return '<div class="alert-row"><div><span class="badge ' + (t.type === 'income' ? 'badge-ok' : 'badge-err') + '">' + (t.type === 'income' ? 'Дохід' : 'Витрата') + '</span> <strong>' + esc(t.category) + '</strong> <span class="muted">' + esc(t.date) + (cpName ? ' • ' + esc(cpName) : '') + '</span><div class="muted">' + esc(t.note || t.objectName || '') + '</div></div><div class="row"><strong>' + fmtMoney(t.amount) + '</strong>' + (t.docId ? '<button type="button" class="btn btn-light btn-sm" data-view-doc="' + esc(t.docId) + '">Док</button>' : '') + '</div></div>';
-            }).join('') : '<div class="muted">Операцій у цій групі немає.</div>';
-          }
+          var bodyRows = finGroupFilter === 'stock'
+            ? (state.stock.length ? state.stock.map(function (s) {
+                var c = getCatalogItem(s.itemId);
+                return '<div class="alert-row"><div><strong>' + esc(formatItemTitle(c, 'Невідомий товар #' + s.itemId)) + '</strong><div class="muted">' + esc(getWhName(s.warehouseId)) + ' • ' + s.qty + ' ' + esc(c ? c.unit : '') + '</div></div><strong>' + fmtMoney(Number(s.qty || 0) * Number(s.purchasePrice || 0)) + '</strong></div>';
+              }).join('') : '<div class="muted">Залишків немає.</div>')
+            : (filteredTx.length ? filteredTx.map(function (t) {
+                var cpName = getCounterpartyName(t.counterpartyId);
+                return '<div class="alert-row"><div><span class="badge ' + (t.type === 'income' ? 'badge-ok' : 'badge-err') + '">' + (t.type === 'income' ? 'Дохід' : 'Витрата') + '</span> <strong>' + esc(t.category) + '</strong> <span class="muted">' + esc(t.date) + (cpName ? ' • ' + esc(cpName) : '') + '</span><div class="muted">' + esc(t.note || t.objectName || '') + '</div></div><div class="row"><strong>' + fmtMoney(t.amount) + '</strong>' + (t.docId ? '<button type="button" class="btn btn-light btn-sm" data-view-doc="' + esc(t.docId) + '">Док</button>' : '') + '</div></div>';
+              }).join('') : '<div class="muted">Операцій у цій групі немає.</div>');
           drillHtml = '<div class="card stack" style="border-color:#93c5fd;"><div class="row-between"><h3 class="card-title">' + esc(listTitle) + '</h3><button type="button" class="btn btn-light btn-sm" id="btnClearDashFilter">Закрити</button></div>' + bodyRows + '</div>';
         }
 
         return '<div class="stack">' +
-          '<div class="grid-4">' +
-            '<button type="button" class="btn btn-success" data-goto-op="income">➕ Прихід</button>' +
-            '<button type="button" class="btn btn-danger" data-goto-op="expense">📄 Розхід / Акт</button>' +
-            '<button type="button" class="btn btn-warning" data-goto-op="fuel">⛽ Пальне</button>' +
-            '<button type="button" class="btn btn-dark" data-goto-op="payment">💳 Оплата</button>' +
-          '</div>' +
+          '<div class="grid-4"><button type="button" class="btn btn-success" data-goto-op="income">➕ Прихід</button><button type="button" class="btn btn-danger" data-goto-op="expense">📄 Розхід / Акт</button><button type="button" class="btn btn-warning" data-goto-op="fuel">⛽ Пальне</button><button type="button" class="btn btn-dark" data-goto-op="payment">💳 Оплата</button></div>' +
           '<div class="grid-2">' +
             '<div class="kpi-card ' + (finGroupFilter === 'stock' ? 'active' : '') + '" data-dash-group="stock"><div class="kpi-label">📦 Залишки (по партіях)</div><div class="kpi-val" style="color:#1d4ed8;">' + fmtMoney(cost) + '</div><div class="kpi-sub">Натисни для перегляду • Партій: ' + state.stock.length + '</div></div>' +
             '<div class="kpi-card ' + (finGroupFilter === 'income' ? 'active' : '') + '" data-dash-group="income"><div class="kpi-label">📈 Доходи</div><div class="kpi-val" style="color:#15803d;">' + fmtMoney(fin.income) + '</div><div class="kpi-sub">Натисни для списку доходів</div></div>' +
@@ -926,37 +939,37 @@
 
         if (whSubTab === 'categories') {
           var map = {};
-          state.catalog.forEach(function (c) {
-            var k = (c.category || 'Інше').trim() || 'Інше';
-            map[k] = (map[k] || 0) + 1;
-          });
+          state.catalog.forEach(function (c) { var k = (c.category || 'Інше').trim() || 'Інше'; map[k] = (map[k] || 0) + 1; });
           var keys = Object.keys(map).sort(function (a, b) { return a.localeCompare(b, 'uk'); });
           var rows = keys.length ? keys.map(function (catName) {
-            return '<div class="item-card" style="cursor:default;">' +
-              '<div class="row-between"><div><strong>' + esc(catName) + '</strong> <span class="badge badge-info">' + map[catName] + ' поз.</span></div>' +
-              '<div class="row"><input type="text" data-cat-rename-input="' + esc(catName) + '" value="' + esc(catName) + '" style="width:190px;"><button type="button" class="btn btn-primary btn-sm" data-cat-rename-btn="' + esc(catName) + '">Зберегти</button>' + (catName !== 'Інше' ? '<button type="button" class="btn btn-light btn-sm" data-cat-del-btn="' + esc(catName) + '">🗑️</button>' : '') + '</div></div>' +
-            '</div>';
+            return '<div class="item-card" style="cursor:default;"><div class="row-between"><div><strong>' + esc(catName) + '</strong> <span class="badge badge-info">' + map[catName] + ' поз.</span></div><div class="row"><input type="text" data-cat-rename-input="' + esc(catName) + '" value="' + esc(catName) + '" style="width:190px;"><button type="button" class="btn btn-primary btn-sm" data-cat-rename-btn="' + esc(catName) + '">Зберегти</button>' + (catName !== 'Інше' ? '<button type="button" class="btn btn-light btn-sm" data-cat-del-btn="' + esc(catName) + '">🗑️</button>' : '') + '</div></div></div>';
           }).join('') : '<div class="card muted">Категорій ще немає.</div>';
           return '<div class="stack">' + subTabs + '<div class="row"><input type="text" id="newCatInput" placeholder="Нова категорія"><button type="button" class="btn btn-success" id="btnAddCat">+ Додати категорію</button></div>' + rows + '</div>';
         }
 
+        var orphans = findOrphanBatches();
+        var orphanBanner = orphans.length
+          ? '<div class="card" style="border-color:#f59e0b; background:#fffbeb;"><div class="row-between"><div><strong>⚠️ Знайдено осиротілих/фантомних партій: ' + orphans.length + '</strong><div class="muted">Без номенклатури, без прихідного ордера або з нульовим залишком.</div></div><button type="button" class="btn btn-warning btn-sm" id="btnCleanOrphans">Очистити / Коригувати</button></div></div>'
+          : '';
+
         var q = whSearch.trim().toLowerCase();
         var list = state.stock.filter(function (s) {
           if (whFilter !== 'all' && s.warehouseId !== whFilter) return false;
-          var c = getCatalogItem(s.itemId); if (!c) return false;
-          var hay = (formatItemTitle(c) + ' ' + (s.docNumber || '')).toLowerCase();
+          var c = getCatalogItem(s.itemId);
+          var hay = (formatItemTitle(c, 'Невідомий товар') + ' ' + (s.docNumber || '')).toLowerCase();
           return !q || hay.indexOf(q) !== -1;
         });
         var chips = '<button type="button" class="chip ' + (whFilter === 'all' ? 'active' : '') + '" data-wh-filter="all">Всі склади</button>' +
           state.warehouses.map(function (w) { return '<button type="button" class="chip ' + (whFilter === w.id ? 'active' : '') + '" data-wh-filter="' + esc(w.id) + '">' + esc(w.name) + '</button>'; }).join('');
         var cards = list.length === 0 ? '<div class="card muted" style="text-align:center;">Партій немає.</div>' : list.map(function (s) {
           var c = getCatalogItem(s.itemId);
+          var isOrphan = orphans.some(function (o) { return o.batchId === s.batchId; });
           return '<div class="item-card" data-select-cat="' + esc(s.itemId) + '">' +
-            '<div class="row-between"><div><strong>' + esc(formatItemTitle(c)) + '</strong> <span class="badge badge-info">Прихід ' + esc(s.docNumber || '—') + '</span><div class="muted">' + esc(getWhName(s.warehouseId)) + ' • від ' + esc(s.date || '') + '</div></div>' +
-            '<div style="text-align:right;"><strong>' + s.qty + ' ' + esc(c.unit) + '</strong><div class="muted">Вхід: ' + fmtMoney(s.purchasePrice) + '</div></div></div>' +
+            '<div class="row-between"><div><strong>' + esc(formatItemTitle(c, 'Невідомий товар #' + s.itemId)) + '</strong> <span class="badge badge-info">Прихід ' + esc(s.docNumber || '—') + '</span>' + (isOrphan ? ' <span class="badge badge-warn">Сирота</span>' : '') + '<div class="muted">' + esc(getWhName(s.warehouseId)) + ' • від ' + esc(s.date || '') + '</div></div>' +
+            '<div class="row"><div style="text-align:right;"><strong>' + s.qty + ' ' + esc(c ? c.unit : '') + '</strong><div class="muted">Вхід: ' + fmtMoney(s.purchasePrice) + '</div></div><button type="button" class="btn btn-light btn-sm" data-del-batch="' + esc(s.batchId) + '" title="Видалити / коригувати партію">🗑️</button></div></div>' +
           '</div>';
         }).join('');
-        return '<div class="stack">' + subTabs + '<div class="row"><input type="text" id="whSearchInput" value="' + esc(whSearch) + '" placeholder="Пошук партії, виробника, моделі або приходу..."><button type="button" class="btn btn-warning" data-goto-op="writeoff">🧯 Списання</button></div><div class="chip-row">' + chips + '</div><div class="stack">' + cards + '</div></div>';
+        return '<div class="stack">' + subTabs + orphanBanner + '<div class="row"><input type="text" id="whSearchInput" value="' + esc(whSearch) + '" placeholder="Пошук партії, виробника, моделі або приходу..."><button type="button" class="btn btn-warning" data-goto-op="writeoff">🧯 Списання</button></div><div class="chip-row">' + chips + '</div><div class="stack">' + cards + '</div></div>';
       }
 
       function renderCatalog() {
@@ -967,44 +980,23 @@
           var hay = (c.name + ' ' + (c.manufacturer || '') + ' ' + (c.model || '') + ' ' + (c.category || '')).toLowerCase();
           return !q || hay.indexOf(q) !== -1;
         });
-        list.sort(function (a, b) {
-          if (catSort === 'name_asc') return a.name.localeCompare(b.name, 'uk');
-          if (catSort === 'name_desc') return b.name.localeCompare(a.name, 'uk');
-          return 0;
-        });
-
+        list.sort(function (a, b) { return catSort === 'name_desc' ? b.name.localeCompare(a.name, 'uk') : a.name.localeCompare(b.name, 'uk'); });
         var historyPanel = '';
         if (selectedCatItemId) {
           var selItem = getCatalogItem(selectedCatItemId);
           if (selItem) {
             var batches = state.stock.filter(function (s) { return s.itemId === selItem.id; });
             var docs = state.documents.filter(function (d) { return (d.lines || []).some(function (l) { return l.itemId === selItem.id; }); });
-            historyPanel = '<div class="card stack" style="border-color:#93c5fd;">' +
-              '<div class="row-between"><h3 class="card-title">Історія товару: ' + esc(formatItemTitle(selItem)) + '</h3><button type="button" class="btn btn-light btn-sm" id="btnCloseCatHist">Закрити</button></div>' +
-              '<div class="muted">Партії на складі: ' + (batches.length ? batches.map(function (b) { return esc(getWhName(b.warehouseId)) + ' (' + esc(b.docNumber || '—') + ': ' + b.qty + ' ' + esc(selItem.unit) + ' по ' + fmtMoney(b.purchasePrice) + ')'; }).join('; ') : 'немає') + '</div>' +
-              (docs.length ? docs.map(function (d) {
-                var cpName = getCounterpartyName(d.counterpartyId);
-                return '<div class="alert-row"><div><strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + ' • ' + esc(d.type) + (cpName ? ' • Контрагент: ' + esc(cpName) : '') + '</span></div><button type="button" class="btn btn-light btn-sm" data-view-doc="' + esc(d.id) + '">Переглянути</button></div>';
-              }).join('') : '<div class="muted">Документів ще немає</div>') +
-            '</div>';
+            historyPanel = '<div class="card stack" style="border-color:#93c5fd;"><div class="row-between"><h3 class="card-title">Історія товару: ' + esc(formatItemTitle(selItem)) + '</h3><button type="button" class="btn btn-light btn-sm" id="btnCloseCatHist">Закрити</button></div><div class="muted">Партії: ' + (batches.length ? batches.map(function (b) { return esc(getWhName(b.warehouseId)) + ' (' + esc(b.docNumber || '—') + ': ' + b.qty + ' ' + esc(selItem.unit) + ')'; }).join('; ') : 'немає') + '</div>' +
+              (docs.length ? docs.map(function (d) { var cpName = getCounterpartyName(d.counterpartyId); return '<div class="alert-row"><div><strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + ' • ' + esc(d.type) + (cpName ? ' • ' + esc(cpName) : '') + '</span></div><button type="button" class="btn btn-light btn-sm" data-view-doc="' + esc(d.id) + '">Переглянути</button></div>'; }).join('') : '<div class="muted">Документів ще немає</div>') + '</div>';
           }
         }
-
-        var chips = '<button type="button" class="chip ' + (catFilter === 'all' ? 'active' : '') + '" data-cat-filter="all">Всі</button>' +
-          Object.keys(cats).map(function (k) { return '<button type="button" class="chip ' + (catFilter === k ? 'active' : '') + '" data-cat-filter="' + esc(k) + '">' + esc(k) + '</button>'; }).join('');
-
+        var chips = '<button type="button" class="chip ' + (catFilter === 'all' ? 'active' : '') + '" data-cat-filter="all">Всі</button>' + Object.keys(cats).map(function (k) { return '<button type="button" class="chip ' + (catFilter === k ? 'active' : '') + '" data-cat-filter="' + esc(k) + '">' + esc(k) + '</button>'; }).join('');
         var cards = list.map(function (c) {
           var mm = [c.manufacturer, c.model].filter(Boolean).join(' • ');
-          return '<div class="item-card" data-select-cat="' + esc(c.id) + '">' +
-            '<div class="row-between"><div><strong>' + esc(c.name) + '</strong> <span class="muted">' + esc(c.category || '') + '</span>' + (mm ? '<div class="muted">Виробник / модель: ' + esc(mm) + '</div>' : '') + '</div><span class="badge badge-ok">Всього: ' + getTotalStockQty(c.id) + ' ' + esc(c.unit) + '</span></div>' +
-            '<div class="row-between"><span class="muted">Базова закупка: ' + fmtMoney(c.purchasePrice) + ' • Реалізація: ' + fmtMoney(c.salePrice) + '</span><button type="button" class="btn btn-light btn-sm" data-edit-item="' + esc(c.id) + '">✏️</button></div>' +
-          '</div>';
+          return '<div class="item-card" data-select-cat="' + esc(c.id) + '"><div class="row-between"><div><strong>' + esc(c.name) + '</strong> <span class="muted">' + esc(c.category || '') + '</span>' + (mm ? '<div class="muted">' + esc(mm) + '</div>' : '') + '</div><span class="badge badge-ok">Всього: ' + getTotalStockQty(c.id) + ' ' + esc(c.unit) + '</span></div><div class="row-between"><span class="muted">Закупка: ' + fmtMoney(c.purchasePrice) + ' • Продаж: ' + fmtMoney(c.salePrice) + '</span><button type="button" class="btn btn-light btn-sm" data-edit-item="' + esc(c.id) + '">✏️</button></div></div>';
         }).join('');
-
-        return '<div class="stack">' +
-          '<div class="row"><input type="text" id="catSearchInput" value="' + esc(catSearch) + '" placeholder="Пошук..."><select id="catSortSelect" style="width:auto;"><option value="name_asc"' + (catSort === 'name_asc' ? ' selected' : '') + '>А–Я</option><option value="name_desc"' + (catSort === 'name_desc' ? ' selected' : '') + '>Я–А</option></select><button type="button" class="btn btn-primary" data-open-item="new">+ Товар</button></div>' +
-          '<div class="chip-row">' + chips + '</div>' + historyPanel + '<div class="stack">' + cards + '</div>' +
-        '</div>';
+        return '<div class="stack"><div class="row"><input type="text" id="catSearchInput" value="' + esc(catSearch) + '" placeholder="Пошук..."><select id="catSortSelect" style="width:auto;"><option value="name_asc"' + (catSort === 'name_asc' ? ' selected' : '') + '>А–Я</option><option value="name_desc"' + (catSort === 'name_desc' ? ' selected' : '') + '>Я–А</option></select><button type="button" class="btn btn-primary" data-open-item="new">+ Товар</button></div><div class="chip-row">' + chips + '</div>' + historyPanel + '<div class="stack">' + cards + '</div></div>';
       }
 
       function renderOperations() {
@@ -1027,120 +1019,49 @@
 
       function renderIncomeForm() {
         var total = incDraft.lines.reduce(function (s, l) { return s + Number(l.qty) * Number(l.price); }, 0);
-        return '<form id="incomeForm" class="card stack">' +
-          '<div class="row-between"><h2 class="card-title" style="color:#15803d;">Прихідний ордер (партії)</h2><button type="button" class="btn btn-outline-primary btn-sm" id="btnNewItemFromIncome">+ Новий товар</button></div>' +
-          '<div class="grid-4">' +
-            '<div><label class="field-label">Номер</label><input type="text" id="incDocNum" value="' + esc(incDraft.docNumber) + '" required></div>' +
-            '<div><label class="field-label">Склад *</label><select id="incWarehouse" required>' + whOptions(incDraft.warehouseId, true) + '</select></div>' +
-            '<div><label class="field-label">Контрагент</label><select id="incCounterparty">' + cpOptions(incDraft.counterpartyId, true) + '</select></div>' +
-            '<div><label class="field-label">Дата (від 01.01.2026) *</label><input type="date" id="incDate" min="' + MIN_DOC_DATE + '" value="' + esc(incDraft.date) + '" required></div>' +
-          '</div>' +
-          '<button type="button" class="btn btn-success" data-open-picker="inc_catalog">📚 Обрати товари з номенклатури (мульти-вибір)</button>' +
-          incDraft.lines.map(function (l, i) {
-            return '<div class="line-box"><div><strong>' + esc(formatItemTitle(l.itemId, l.name)) + '</strong></div><select data-inc-wh="' + i + '">' + whOptions(l.warehouseId || incDraft.warehouseId, true) + '</select><input type="number" step="0.01" value="' + l.qty + '" data-inc-qty="' + i + '"><input type="number" step="0.01" value="' + l.price + '" data-inc-price="' + i + '"><button type="button" class="btn btn-light btn-sm" data-inc-del="' + i + '">✕</button></div>';
-          }).join('') +
-          '<div class="row-between" style="font-weight:800;"><span>Разом:</span><span>' + fmtMoney(total) + '</span></div>' +
-          '<div class="grid-2">' +
-            '<button type="submit" data-submit-pdf="0" class="btn btn-success">' + (editingDocId ? 'Зберегти' : 'Зберегти') + '</button>' +
-            '<button type="submit" data-submit-pdf="1" class="btn btn-dark">📄 Відкрити PDF</button>' +
-          '</div>' +
-        '</form>';
+        return '<form id="incomeForm" class="card stack"><div class="row-between"><h2 class="card-title" style="color:#15803d;">Прихідний ордер (партії)</h2><button type="button" class="btn btn-outline-primary btn-sm" id="btnNewItemFromIncome">+ Новий товар</button></div><div class="grid-4"><div><label class="field-label">Номер</label><input type="text" id="incDocNum" value="' + esc(incDraft.docNumber) + '" required></div><div><label class="field-label">Склад *</label><select id="incWarehouse" required>' + whOptions(incDraft.warehouseId, true) + '</select></div><div><label class="field-label">Контрагент</label><select id="incCounterparty">' + cpOptions(incDraft.counterpartyId, true) + '</select></div><div><label class="field-label">Дата *</label><input type="date" id="incDate" min="' + MIN_DOC_DATE + '" value="' + esc(incDraft.date) + '" required></div></div><button type="button" class="btn btn-success" data-open-picker="inc_catalog">📚 Обрати товари з номенклатури</button>' +
+          incDraft.lines.map(function (l, i) { return '<div class="line-box"><div><strong>' + esc(formatItemTitle(l.itemId, l.name)) + '</strong></div><select data-inc-wh="' + i + '">' + whOptions(l.warehouseId || incDraft.warehouseId, true) + '</select><input type="number" step="0.01" value="' + l.qty + '" data-inc-qty="' + i + '"><input type="number" step="0.01" value="' + l.price + '" data-inc-price="' + i + '"><button type="button" class="btn btn-light btn-sm" data-inc-del="' + i + '">✕</button></div>'; }).join('') +
+          '<div class="row-between" style="font-weight:800;"><span>Разом:</span><span>' + fmtMoney(total) + '</span></div><div class="grid-2"><button type="submit" data-submit-pdf="0" class="btn btn-success">Зберегти</button><button type="submit" data-submit-pdf="1" class="btn btn-dark">📄 Відкрити PDF</button></div></form>';
       }
 
       function renderExpenseForm() {
         var matTotal = expDraft.lines.reduce(function (s, l) { return s + Number(l.qty) * Number(l.price); }, 0);
         var workTotal = expDraft.workLines.reduce(function (s, w) { return s + Number(w.qty) * Number(w.price); }, 0);
-        return '<form id="expenseForm" class="card stack">' +
-          '<h2 class="card-title" style="color:#dc2626;">Розхід / Акт (Матеріали + Роботи)</h2>' +
-          '<div class="grid-3">' +
-            '<div><label class="field-label">Номер *</label><input type="text" id="expDocNum" value="' + esc(expDraft.docNumber) + '" required></div>' +
-            '<div><label class="field-label">Дата (від 01.01.2026) *</label><input type="date" id="expDate" min="' + MIN_DOC_DATE + '" value="' + esc(expDraft.date) + '" required></div>' +
-            '<div><label class="field-label">Склад *</label><select id="expWarehouse" required>' + whOptions(expDraft.warehouseId, true) + '</select></div>' +
-          '</div>' +
-          '<div class="grid-2">' +
-            '<div><label class="field-label">Замовник</label><select id="expCounterparty">' + cpOptions(expDraft.counterpartyId, true) + '</select></div>' +
-            '<div><label class="field-label">Об’єкт *</label><input type="text" id="expObject" value="' + esc(expDraft.objectName) + '" required></div>' +
-          '</div>' +
-          '<button type="button" class="btn btn-danger" data-open-picker="exp_batches">📦 Обрати партії зі складу (мульти-вибір)</button>' +
-          expDraft.lines.map(function (l, i) {
-            return '<div class="line-box"><div><strong>' + esc(formatItemTitle(l.itemId, l.name)) + '</strong><div class="muted">Прихід ' + esc(l.batchDoc || 'FIFO') + '</div></div><span class="muted">Вхід ' + fmtMoney(l.purchasePrice) + '</span><input type="number" step="0.01" value="' + l.qty + '" data-exp-qty="' + i + '"><input type="number" step="0.01" value="' + l.price + '" data-exp-price="' + i + '"><button type="button" class="btn btn-light btn-sm" data-exp-del="' + i + '">✕</button></div>';
-          }).join('') +
-          '<button type="button" class="btn btn-indigo" data-open-picker="exp_works">🧰 Обрати роботи з карток (мульти-вибір)</button>' +
-          expDraft.workLines.map(function (w, i) {
-            return '<div class="line-box"><div><strong>🧰 ' + esc(w.name) + '</strong><div class="muted">' + esc(w.note || '') + '</div></div><span class="muted">' + esc(w.unit) + '</span><input type="number" step="0.01" value="' + w.qty + '" data-exp-wqty="' + i + '"><input type="number" step="0.01" value="' + w.price + '" data-exp-wprice="' + i + '"><button type="button" class="btn btn-light btn-sm" data-exp-wdel="' + i + '">✕</button></div>';
-          }).join('') +
-          '<label class="row" style="font-size:13px;"><input type="checkbox" id="expPayNow" ' + (expDraft.payNow ? 'checked' : '') + ' style="width:auto;"> Зафіксувати оплату (дохід)</label>' +
-          '<div class="card" style="background:#fef2f2; font-weight:700;">Матеріали: ' + fmtMoney(matTotal) + ' • Роботи: ' + fmtMoney(workTotal) + ' • Разом: ' + fmtMoney(matTotal + workTotal) + '</div>' +
-          '<div class="grid-2">' +
-            '<button type="submit" data-submit-pdf="0" class="btn btn-danger">Зберегти</button>' +
-            '<button type="submit" data-submit-pdf="1" class="btn btn-dark">📄 Відкрити PDF</button>' +
-          '</div>' +
-        '</form>';
+        return '<form id="expenseForm" class="card stack"><h2 class="card-title" style="color:#dc2626;">Розхід / Акт (Матеріали + Роботи)</h2><div class="grid-3"><div><label class="field-label">Номер *</label><input type="text" id="expDocNum" value="' + esc(expDraft.docNumber) + '" required></div><div><label class="field-label">Дата *</label><input type="date" id="expDate" min="' + MIN_DOC_DATE + '" value="' + esc(expDraft.date) + '" required></div><div><label class="field-label">Склад *</label><select id="expWarehouse" required>' + whOptions(expDraft.warehouseId, true) + '</select></div></div><div class="grid-2"><div><label class="field-label">Замовник</label><select id="expCounterparty">' + cpOptions(expDraft.counterpartyId, true) + '</select></div><div><label class="field-label">Об’єкт *</label><input type="text" id="expObject" value="' + esc(expDraft.objectName) + '" required></div></div><button type="button" class="btn btn-danger" data-open-picker="exp_batches">📦 Обрати партії зі складу</button>' +
+          expDraft.lines.map(function (l, i) { return '<div class="line-box"><div><strong>' + esc(formatItemTitle(l.itemId, l.name)) + '</strong><div class="muted">Прихід ' + esc(l.batchDoc || 'FIFO') + '</div></div><span class="muted">Вхід ' + fmtMoney(l.purchasePrice) + '</span><input type="number" step="0.01" value="' + l.qty + '" data-exp-qty="' + i + '"><input type="number" step="0.01" value="' + l.price + '" data-exp-price="' + i + '"><button type="button" class="btn btn-light btn-sm" data-exp-del="' + i + '">✕</button></div>'; }).join('') +
+          '<button type="button" class="btn btn-indigo" data-open-picker="exp_works">🧰 Обрати роботи з карток</button>' +
+          expDraft.workLines.map(function (w, i) { return '<div class="line-box"><div><strong>🧰 ' + esc(w.name) + '</strong><div class="muted">' + esc(w.note || '') + '</div></div><span class="muted">' + esc(w.unit) + '</span><input type="number" step="0.01" value="' + w.qty + '" data-exp-wqty="' + i + '"><input type="number" step="0.01" value="' + w.price + '" data-exp-wprice="' + i + '"><button type="button" class="btn btn-light btn-sm" data-exp-wdel="' + i + '">✕</button></div>'; }).join('') +
+          '<label class="row" style="font-size:13px;"><input type="checkbox" id="expPayNow" ' + (expDraft.payNow ? 'checked' : '') + ' style="width:auto;"> Зафіксувати оплату (дохід)</label><div class="card" style="background:#fef2f2; font-weight:700;">Матеріали: ' + fmtMoney(matTotal) + ' • Роботи: ' + fmtMoney(workTotal) + ' • Разом: ' + fmtMoney(matTotal + workTotal) + '</div><div class="grid-2"><button type="submit" data-submit-pdf="0" class="btn btn-danger">Зберегти</button><button type="submit" data-submit-pdf="1" class="btn btn-dark">📄 Відкрити PDF</button></div></form>';
       }
 
       function renderWriteoffForm() {
         var activeTools = state.tools.filter(function (t) { return !t.writtenOff; });
-        return '<form id="writeoffForm" class="card stack">' +
-          '<h2 class="card-title" style="color:#b45309;">Списання залишків, розхідників та інструменту</h2>' +
-          '<div class="grid-3">' +
-            '<div><label class="field-label">Номер</label><input type="text" id="woDocNum" value="' + esc(writeoffDraft.docNumber) + '" required></div>' +
-            '<div><label class="field-label">Склад *</label><select id="woWarehouse" required>' + whOptions(writeoffDraft.warehouseId, true) + '</select></div>' +
-            '<div><label class="field-label">Дата (від 01.01.2026) *</label><input type="date" id="woDate" min="' + MIN_DOC_DATE + '" value="' + esc(writeoffDraft.date) + '" required></div>' +
-          '</div>' +
-          '<div><label class="field-label">Причина (бури, свердла, коронки, диски, знос)</label><input type="text" id="woReason" value="' + esc(writeoffDraft.reason) + '"></div>' +
-          '<button type="button" class="btn btn-warning" data-open-picker="wo_batches">📦 Обрати партії для списання (мульти-вибір)</button>' +
-          writeoffDraft.lines.map(function (l, i) {
-            return '<div class="line-box"><div><strong>' + esc(formatItemTitle(l.itemId, l.name)) + '</strong><div class="muted">' + esc(l.batchDoc || '') + '</div></div><span class="muted">' + fmtMoney(l.purchasePrice) + '</span><input type="number" step="0.01" value="' + l.qty + '" data-wo-qty="' + i + '"><div></div><button type="button" class="btn btn-light btn-sm" data-wo-del="' + i + '">✕</button></div>';
-          }).join('') +
-          (activeTools.length ? '<div><label class="field-label">Інструмент, що відслужив</label><div class="stack">' + activeTools.map(function (t) {
-            var chk = writeoffDraft.toolIds.indexOf(t.id) !== -1 ? 'checked' : '';
-            return '<label class="row" style="font-size:13px;"><input type="checkbox" data-wo-tool="' + esc(t.id) + '" ' + chk + ' style="width:auto;"> ' + esc(t.name) + ' (' + fmtMoney(t.price) + ')</label>';
-          }).join('') + '</div></div>' : '') +
-          '<button type="submit" class="btn btn-warning btn-block">' + (editingDocId ? 'Зберегти' : 'Зберегти') + '</button>' +
-        '</form>';
+        return '<form id="writeoffForm" class="card stack"><h2 class="card-title" style="color:#b45309;">Списання залишків та інструменту</h2><div class="grid-3"><div><label class="field-label">Номер</label><input type="text" id="woDocNum" value="' + esc(writeoffDraft.docNumber) + '" required></div><div><label class="field-label">Склад *</label><select id="woWarehouse" required>' + whOptions(writeoffDraft.warehouseId, true) + '</select></div><div><label class="field-label">Дата *</label><input type="date" id="woDate" min="' + MIN_DOC_DATE + '" value="' + esc(writeoffDraft.date) + '" required></div></div><div><label class="field-label">Причина</label><input type="text" id="woReason" value="' + esc(writeoffDraft.reason) + '"></div><button type="button" class="btn btn-warning" data-open-picker="wo_batches">📦 Обрати партії для списання</button>' +
+          writeoffDraft.lines.map(function (l, i) { return '<div class="line-box"><div><strong>' + esc(formatItemTitle(l.itemId, l.name)) + '</strong></div><span class="muted">' + fmtMoney(l.purchasePrice) + '</span><input type="number" step="0.01" value="' + l.qty + '" data-wo-qty="' + i + '"><div></div><button type="button" class="btn btn-light btn-sm" data-wo-del="' + i + '">✕</button></div>'; }).join('') +
+          (activeTools.length ? '<div><label class="field-label">Інструмент</label>' + activeTools.map(function (t) { return '<label class="row" style="font-size:13px;"><input type="checkbox" data-wo-tool="' + esc(t.id) + '" ' + (writeoffDraft.toolIds.indexOf(t.id) !== -1 ? 'checked' : '') + ' style="width:auto;"> ' + esc(t.name) + '</label>'; }).join('') + '</div>' : '') +
+          '<button type="submit" class="btn btn-warning btn-block">Зберегти</button></form>';
       }
 
       function renderAssemblyForm() {
-        return '<form id="assemblyForm" class="card stack"><h2 class="card-title" style="color:#4f46e5;">Комплектація</h2><div class="grid-3"><div><label class="field-label">Номер</label><input type="text" id="asmDocNum" value="' + esc(asmDraft.docNumber) + '"></div><div><label class="field-label">Склад</label><select id="asmWarehouse">' + whOptions(asmDraft.warehouseId, true) + '</select></div><div><label class="field-label">Дата (від 01.01.2026)</label><input type="date" id="asmDate" min="' + MIN_DOC_DATE + '" value="' + esc(asmDraft.date) + '"></div></div><div><label class="field-label">Назва комплекту *</label><input type="text" id="asmOutputName" value="' + esc(asmDraft.outputName) + '" required></div><button type="button" class="btn btn-indigo" data-open-picker="asm_catalog">📚 Обрати комплектуючі (мульти-вибір)</button>' + asmDraft.components.map(function (c, i) { return '<div class="line-box"><div><strong>' + esc(formatItemTitle(c.itemId, c.name)) + '</strong></div><span></span><input type="number" step="0.01" value="' + c.qty + '" data-asm-qty="' + i + '"><span></span><button type="button" class="btn btn-light btn-sm" data-asm-del="' + i + '">✕</button></div>'; }).join('') + '<button type="submit" class="btn btn-indigo btn-block">Зберегти</button></form>';
+        return '<form id="assemblyForm" class="card stack"><h2 class="card-title" style="color:#4f46e5;">Комплектація</h2><div class="grid-3"><div><label class="field-label">Номер</label><input type="text" id="asmDocNum" value="' + esc(asmDraft.docNumber) + '"></div><div><label class="field-label">Склад</label><select id="asmWarehouse">' + whOptions(asmDraft.warehouseId, true) + '</select></div><div><label class="field-label">Дата</label><input type="date" id="asmDate" min="' + MIN_DOC_DATE + '" value="' + esc(asmDraft.date) + '"></div></div><div><label class="field-label">Назва комплекту *</label><input type="text" id="asmOutputName" value="' + esc(asmDraft.outputName) + '" required></div><button type="button" class="btn btn-indigo" data-open-picker="asm_catalog">📚 Обрати комплектуючі</button>' + asmDraft.components.map(function (c, i) { return '<div class="line-box"><div><strong>' + esc(formatItemTitle(c.itemId, c.name)) + '</strong></div><span></span><input type="number" step="0.01" value="' + c.qty + '" data-asm-qty="' + i + '"><span></span><button type="button" class="btn btn-light btn-sm" data-asm-del="' + i + '">✕</button></div>'; }).join('') + '<button type="submit" class="btn btn-indigo btn-block">Зберегти</button></form>';
       }
 
       function renderPaymentForm() {
-        return '<form id="paymentForm" class="card stack"><h2 class="card-title">Оплата</h2><div class="grid-3"><div><label class="field-label">Напрямок</label><select id="payDir"><option value="in"' + (payDraft.direction === 'in' ? ' selected' : '') + '>Вхідна (+)</option><option value="out"' + (payDraft.direction === 'out' ? ' selected' : '') + '>Вихідна (-)</option></select></div><div><label class="field-label">Сума *</label><input type="number" id="payAmount" step="0.01" value="' + esc(payDraft.amount) + '" required></div><div><label class="field-label">Дата (від 01.01.2026) *</label><input type="date" id="payDate" min="' + MIN_DOC_DATE + '" value="' + esc(payDraft.date) + '" required></div></div><div><label class="field-label">Контрагент</label><select id="payCounterparty">' + cpOptions(payDraft.counterpartyId, true) + '</select></div><div><label class="field-label">Об’єкт</label><input type="text" id="payObject" value="' + esc(payDraft.objectName) + '"></div><button type="submit" class="btn btn-dark btn-block">Зберегти</button></form>';
+        return '<form id="paymentForm" class="card stack"><h2 class="card-title">Оплата</h2><div class="grid-3"><div><label class="field-label">Напрямок</label><select id="payDir"><option value="in"' + (payDraft.direction === 'in' ? ' selected' : '') + '>Вхідна (+)</option><option value="out"' + (payDraft.direction === 'out' ? ' selected' : '') + '>Вихідна (-)</option></select></div><div><label class="field-label">Сума *</label><input type="number" id="payAmount" step="0.01" value="' + esc(payDraft.amount) + '" required></div><div><label class="field-label">Дата *</label><input type="date" id="payDate" min="' + MIN_DOC_DATE + '" value="' + esc(payDraft.date) + '" required></div></div><div><label class="field-label">Контрагент</label><select id="payCounterparty">' + cpOptions(payDraft.counterpartyId, true) + '</select></div><div><label class="field-label">Об’єкт</label><input type="text" id="payObject" value="' + esc(payDraft.objectName) + '"></div><button type="submit" class="btn btn-dark btn-block">Зберегти</button></form>';
       }
 
       function renderFuelForm() {
-        return '<form id="fuelForm" class="card stack">' +
-          '<h2 class="card-title" style="color:#b45309;">⛽ Витрати на пальне</h2>' +
-          '<div class="grid-3">' +
-            '<div><label class="field-label">Номер</label><input type="text" id="fuelDocNum" value="' + esc(fuelDraft.docNumber) + '" required></div>' +
-            '<div><label class="field-label">Дата (від 01.01.2026) *</label><input type="date" id="fuelDate" min="' + MIN_DOC_DATE + '" value="' + esc(fuelDraft.date) + '" required></div>' +
-            '<div><label class="field-label">Авто / об’єкт</label><input type="text" id="fuelVehicle" value="' + esc(fuelDraft.vehicle) + '" placeholder="Напр. Skoda Octavia"></div>' +
-          '</div>' +
-          '<div class="grid-3">' +
-            '<div><label class="field-label">Кілометраж (км) *</label><input type="number" id="fuelOdometer" step="1" min="0" value="' + esc(fuelDraft.odometer) + '" required placeholder="Напр. 367500"></div>' +
-            '<div><label class="field-label">Літри (л)</label><input type="number" id="fuelLiters" step="0.01" min="0" value="' + esc(fuelDraft.liters) + '" placeholder="Напр. 45"></div>' +
-            '<div><label class="field-label">Сума (грн) *</label><input type="number" id="fuelAmount" step="0.01" min="0.01" value="' + esc(fuelDraft.amount) + '" required></div>' +
-          '</div>' +
-          '<div><label class="field-label">Примітка</label><input type="text" id="fuelNote" value="' + esc(fuelDraft.note) + '" placeholder="АЗС, тип пального..."></div>' +
-          '<button type="submit" class="btn btn-warning btn-block">Зберегти витрату на пальне</button>' +
-        '</form>';
+        return '<form id="fuelForm" class="card stack"><h2 class="card-title" style="color:#b45309;">⛽ Витрати на пальне</h2><div class="grid-3"><div><label class="field-label">Номер</label><input type="text" id="fuelDocNum" value="' + esc(fuelDraft.docNumber) + '" required></div><div><label class="field-label">Дата *</label><input type="date" id="fuelDate" min="' + MIN_DOC_DATE + '" value="' + esc(fuelDraft.date) + '" required></div><div><label class="field-label">Авто / об’єкт</label><input type="text" id="fuelVehicle" value="' + esc(fuelDraft.vehicle) + '"></div></div><div class="grid-3"><div><label class="field-label">Кілометраж (км) *</label><input type="number" id="fuelOdometer" step="1" min="0" value="' + esc(fuelDraft.odometer) + '" required></div><div><label class="field-label">Літри (л)</label><input type="number" id="fuelLiters" step="0.01" min="0" value="' + esc(fuelDraft.liters) + '"></div><div><label class="field-label">Сума (грн) *</label><input type="number" id="fuelAmount" step="0.01" min="0.01" value="' + esc(fuelDraft.amount) + '" required></div></div><div><label class="field-label">Примітка</label><input type="text" id="fuelNote" value="' + esc(fuelDraft.note) + '"></div><button type="submit" class="btn btn-warning btn-block">Зберегти витрату на пальне</button></form>';
       }
 
       function renderWorks() {
         var q = workSearch.trim().toLowerCase();
         var list = state.works.filter(function (w) { return !q || w.name.toLowerCase().indexOf(q) !== -1 || (w.note || '').toLowerCase().indexOf(q) !== -1; });
-        return '<div class="stack"><div class="row"><input type="text" id="workSearchInput" value="' + esc(workSearch) + '" placeholder="Пошук робіт..."><button type="button" class="btn btn-primary" id="btnOpenWorkModal">+ Картка роботи</button></div>' +
-          (list.length ? list.map(function (w) { return '<div class="item-card"><div class="row-between"><div><strong>' + esc(w.name) + '</strong><div class="muted">' + esc(w.unit) + (w.note ? ' • ' + esc(w.note) : '') + '</div></div><div class="row"><strong>' + fmtMoney(w.price) + '</strong><button type="button" class="btn btn-light btn-sm" data-edit-work="' + esc(w.id) + '">✏️</button><button type="button" class="btn btn-light btn-sm" data-del-work="' + esc(w.id) + '">🗑️</button></div></div></div>'; }).join('') : '<div class="card muted" style="text-align:center;">Карток робіт ще немає.</div>') +
-        '</div>';
+        return '<div class="stack"><div class="row"><input type="text" id="workSearchInput" value="' + esc(workSearch) + '" placeholder="Пошук робіт..."><button type="button" class="btn btn-primary" id="btnOpenWorkModal">+ Картка роботи</button></div>' + list.map(function (w) { return '<div class="item-card"><div class="row-between"><div><strong>' + esc(w.name) + '</strong><div class="muted">' + esc(w.unit) + (w.note ? ' • ' + esc(w.note) : '') + '</div></div><div class="row"><strong>' + fmtMoney(w.price) + '</strong><button type="button" class="btn btn-light btn-sm" data-edit-work="' + esc(w.id) + '">✏️</button><button type="button" class="btn btn-light btn-sm" data-del-work="' + esc(w.id) + '">🗑️</button></div></div></div>'; }).join('') + '</div>';
       }
 
       function renderTools() {
-        return '<div class="stack"><div class="row-between"><h2 class="card-title">Інструмент (' + state.tools.length + ')</h2><div class="row"><button type="button" class="btn btn-outline-primary btn-sm" id="btnOpenToolFromIncome">📥 З приходу</button><button type="button" class="btn btn-primary btn-sm" data-open-tool="new">+ Додати</button></div></div>' +
-          (state.tools.length ? state.tools.map(function (t) {
-            var badge = t.writtenOff ? '<span class="badge badge-err">Списано</span>' : '<span class="badge badge-ok">В роботі</span>';
-            return '<div class="item-card"><div class="row-between"><div><strong>' + esc(t.name) + '</strong> <span class="muted">до ' + esc(t.expiryDate) + '</span></div>' + badge + '</div><div class="row-between"><span class="muted">' + fmtMoney(t.price) + (t.note ? ' • ' + esc(t.note) : '') + '</span><button type="button" class="btn btn-light btn-sm" data-edit-tool="' + esc(t.id) + '">✏️</button></div></div>';
-          }).join('') : '<div class="card muted" style="text-align:center;">Інструменту немає.</div>') +
-        '</div>';
+        return '<div class="stack"><div class="row-between"><h2 class="card-title">Інструмент (' + state.tools.length + ')</h2><div class="row"><button type="button" class="btn btn-outline-primary btn-sm" id="btnOpenToolFromIncome">📥 З приходу</button><button type="button" class="btn btn-primary btn-sm" data-open-tool="new">+ Додати</button></div></div>' + state.tools.map(function (t) { return '<div class="item-card"><div class="row-between"><div><strong>' + esc(t.name) + '</strong> <span class="muted">до ' + esc(t.expiryDate) + '</span></div>' + (t.writtenOff ? '<span class="badge badge-err">Списано</span>' : '<span class="badge badge-ok">В роботі</span>') + '</div><div class="row-between"><span class="muted">' + fmtMoney(t.price) + '</span><button type="button" class="btn btn-light btn-sm" data-edit-tool="' + esc(t.id) + '">✏️</button></div></div>'; }).join('') + '</div>';
       }
 
       function renderCounterparties() {
@@ -1150,15 +1071,10 @@
           var cp = getCounterparty(selectedCpId);
           if (cp) {
             var docs = state.documents.filter(function (d) { return d.counterpartyId === cp.id; });
-            detail = '<div class="card stack" style="border-color:#93c5fd;"><h3 class="card-title">Історія: ' + esc(cp.name) + '</h3>' +
-              (docs.length ? docs.map(function (d) {
-                return '<div class="alert-row"><div><strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + ' • Контрагент: ' + esc(cp.name) + (d.objectName ? ' • ' + esc(d.objectName) : '') + '</span></div><div class="row"><strong>' + fmtMoney(d.total) + '</strong><button type="button" class="btn btn-light btn-sm" data-view-doc="' + esc(d.id) + '">PDF / Перегляд</button></div></div>';
-              }).join('') : '<div class="muted">Документів немає</div>') + '</div>';
+            detail = '<div class="card stack" style="border-color:#93c5fd;"><h3 class="card-title">Історія: ' + esc(cp.name) + '</h3>' + docs.map(function (d) { return '<div class="alert-row"><div><strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + ' • ' + esc(cp.name) + '</span></div><button type="button" class="btn btn-light btn-sm" data-view-doc="' + esc(d.id) + '">PDF / Перегляд</button></div>'; }).join('') + '</div>';
           }
         }
-        return '<div class="stack"><div class="row-between"><h2 class="card-title">Контрагенти</h2><button type="button" class="btn btn-primary btn-sm" data-open-cp="new">+ Додати</button></div>' + detail +
-          list.map(function (c) { return '<div class="item-card" data-select-cp="' + esc(c.id) + '"><div class="row-between"><div><strong>' + esc(c.name) + '</strong><div class="muted">' + esc(c.phone || '') + '</div></div><button type="button" class="btn btn-light btn-sm" data-edit-cp="' + esc(c.id) + '">✏️</button></div></div>'; }).join('') +
-        '</div>';
+        return '<div class="stack"><div class="row-between"><h2 class="card-title">Контрагенти</h2><button type="button" class="btn btn-primary btn-sm" data-open-cp="new">+ Додати</button></div>' + detail + list.map(function (c) { return '<div class="item-card" data-select-cp="' + esc(c.id) + '"><div class="row-between"><div><strong>' + esc(c.name) + '</strong><div class="muted">' + esc(c.phone || '') + '</div></div><button type="button" class="btn btn-light btn-sm" data-edit-cp="' + esc(c.id) + '">✏️</button></div></div>'; }).join('') + '</div>';
       }
 
       function renderFinance() {
@@ -1169,24 +1085,7 @@
           if (finGroupFilter === 'fuel') return t.source === 'fuel_doc' || t.category === 'Пальне';
           return true;
         });
-        return '<div class="stack">' +
-          '<div class="card"><div class="grid-4">' +
-            '<div><div class="muted">Доходи</div><strong style="color:#15803d;">' + fmtMoney(fin.income) + '</strong></div>' +
-            '<div><div class="muted">Витрати</div><strong style="color:#dc2626;">' + fmtMoney(fin.expense) + '</strong></div>' +
-            '<div><div class="muted">Пальне</div><strong style="color:#b45309;">' + fmtMoney(fin.fuel) + '</strong></div>' +
-            '<div><div class="muted">Баланс</div><strong>' + fmtMoney(fin.net) + '</strong></div>' +
-          '</div></div>' +
-          '<div class="chip-row">' +
-            '<button type="button" class="chip ' + (finGroupFilter === 'all' ? 'active' : '') + '" data-fin-filter="all">Всі</button>' +
-            '<button type="button" class="chip ' + (finGroupFilter === 'income' ? 'active' : '') + '" data-fin-filter="income">Доходи</button>' +
-            '<button type="button" class="chip ' + (finGroupFilter === 'expense' ? 'active' : '') + '" data-fin-filter="expense">Витрати</button>' +
-            '<button type="button" class="chip ' + (finGroupFilter === 'fuel' ? 'active' : '') + '" data-fin-filter="fuel">Пальне</button>' +
-          '</div>' +
-          list.map(function (t) {
-            var cpName = getCounterpartyName(t.counterpartyId);
-            return '<div class="item-card"><div class="row-between"><div><span class="badge ' + (t.type === 'income' ? 'badge-ok' : 'badge-err') + '">' + (t.type === 'income' ? 'Дохід' : 'Витрата') + '</span> <strong>' + esc(t.category) + '</strong> <span class="muted">' + esc(t.date) + (cpName ? ' • ' + esc(cpName) : '') + '</span><div class="muted">' + esc(t.note || '') + '</div></div><strong>' + fmtMoney(t.amount) + '</strong></div></div>';
-          }).join('') +
-        '</div>';
+        return '<div class="stack"><div class="card"><div class="grid-4"><div><div class="muted">Доходи</div><strong style="color:#15803d;">' + fmtMoney(fin.income) + '</strong></div><div><div class="muted">Витрати</div><strong style="color:#dc2626;">' + fmtMoney(fin.expense) + '</strong></div><div><div class="muted">Пальне</div><strong style="color:#b45309;">' + fmtMoney(fin.fuel) + '</strong></div><div><div class="muted">Баланс</div><strong>' + fmtMoney(fin.net) + '</strong></div></div></div><div class="chip-row">' + ['all', 'income', 'expense', 'fuel'].map(function (f) { return '<button type="button" class="chip ' + (finGroupFilter === f ? 'active' : '') + '" data-fin-filter="' + f + '">' + f + '</button>'; }).join('') + '</div>' + list.map(function (t) { return '<div class="item-card"><div class="row-between"><div><span class="badge ' + (t.type === 'income' ? 'badge-ok' : 'badge-err') + '">' + (t.type === 'income' ? 'Дохід' : 'Витрата') + '</span> <strong>' + esc(t.category) + '</strong> <span class="muted">' + esc(t.date) + '</span><div class="muted">' + esc(t.note || '') + '</div></div><strong>' + fmtMoney(t.amount) + '</strong></div></div>'; }).join('') + '</div>';
       }
 
       function renderHistory() {
@@ -1197,34 +1096,17 @@
           var hay = ((d.docNumber || '') + ' ' + (d.objectName || '') + ' ' + cpName).toLowerCase();
           return !q || hay.indexOf(q) !== -1;
         });
-        list.sort(function (a, b) {
-          if (histSort === 'date_desc') return String(b.date || '').localeCompare(String(a.date || ''));
-          if (histSort === 'date_asc') return String(a.date || '').localeCompare(String(b.date || ''));
-          if (histSort === 'name_asc') return String(a.docNumber || '').localeCompare(String(b.docNumber || ''), 'uk');
-          return String(b.docNumber || '').localeCompare(String(a.docNumber || ''), 'uk');
-        });
-        return '<div class="stack">' +
-          '<div class="row"><input type="text" id="histSearchInput" value="' + esc(histSearch) + '" placeholder="Пошук документа або контрагента..."><select id="histSortSelect" style="width:auto;"><option value="date_desc"' + (histSort === 'date_desc' ? ' selected' : '') + '>Дата ↓</option><option value="date_asc"' + (histSort === 'date_asc' ? ' selected' : '') + '>Дата ↑</option><option value="name_asc"' + (histSort === 'name_asc' ? ' selected' : '') + '>А–Я</option></select></div>' +
-          '<div class="chip-row">' + ['all', 'income', 'expense', 'writeoff', 'assembly', 'payment', 'fuel'].map(function (t) { return '<button type="button" class="chip ' + (histTypeFilter === t ? 'active' : '') + '" data-hist-filter="' + t + '">' + t + '</button>'; }).join('') + '</div>' +
+        list.sort(function (a, b) { return histSort === 'date_asc' ? String(a.date || '').localeCompare(String(b.date || '')) : String(b.date || '').localeCompare(String(a.date || '')); });
+        return '<div class="stack"><div class="row"><input type="text" id="histSearchInput" value="' + esc(histSearch) + '" placeholder="Пошук документа або контрагента..."><select id="histSortSelect" style="width:auto;"><option value="date_desc"' + (histSort === 'date_desc' ? ' selected' : '') + '>Дата ↓</option><option value="date_asc"' + (histSort === 'date_asc' ? ' selected' : '') + '>Дата ↑</option></select></div><div class="chip-row">' + ['all', 'income', 'expense', 'writeoff', 'assembly', 'payment', 'fuel', 'adjustment'].map(function (t) { return '<button type="button" class="chip ' + (histTypeFilter === t ? 'active' : '') + '" data-hist-filter="' + t + '">' + t + '</button>'; }).join('') + '</div>' +
           list.map(function (d) {
             var cpName = getCounterpartyName(d.counterpartyId);
-            return '<div class="item-card">' +
-              '<div class="row-between"><div><span class="badge badge-info">' + esc(d.type) + '</span> <strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + '</span></div><strong>' + fmtMoney(d.total) + '</strong></div>' +
-              '<div class="muted">Контрагент: <strong>' + esc(cpName || '—') + '</strong>' + (d.objectName ? ' • ' + esc(d.objectName) : '') + (d.odometer ? ' • ' + esc(d.odometer) + ' км' : '') + '</div>' +
-              '<div class="row"><button type="button" class="btn btn-dark btn-sm" data-view-doc="' + esc(d.id) + '">Переглянути</button><button type="button" class="btn btn-outline-primary btn-sm" data-edit-doc="' + esc(d.id) + '">✏️ Редагувати</button><button type="button" class="btn btn-light btn-sm" data-del-doc="' + esc(d.id) + '">🗑️</button></div>' +
-            '</div>';
-          }).join('') +
-        '</div>';
+            return '<div class="item-card"><div class="row-between"><div><span class="badge ' + (d.type === 'adjustment' ? 'badge-warn' : 'badge-info') + '">' + esc(d.type) + '</span> <strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + '</span></div><strong>' + fmtMoney(d.total) + '</strong></div><div class="muted">Контрагент: <strong>' + esc(cpName || '—') + '</strong>' + (d.objectName ? ' • ' + esc(d.objectName) : '') + '</div><div class="row"><button type="button" class="btn btn-dark btn-sm" data-view-doc="' + esc(d.id) + '">Переглянути</button>' + (d.type !== 'adjustment' ? '<button type="button" class="btn btn-outline-primary btn-sm" data-edit-doc="' + esc(d.id) + '">✏️ Редагувати</button>' : '') + '<button type="button" class="btn btn-light btn-sm" data-del-doc="' + esc(d.id) + '">🗑️</button></div></div>';
+          }).join('') + '</div>';
       }
 
       function fillItemDatalists() {
         var names = {}, cats = {}, mans = {}, mods = {};
-        state.catalog.forEach(function (c) {
-          if (c.name) names[c.name] = true;
-          if (c.category) cats[c.category] = true;
-          if (c.manufacturer) mans[c.manufacturer] = true;
-          if (c.model) mods[c.model] = true;
-        });
+        state.catalog.forEach(function (c) { if (c.name) names[c.name] = true; if (c.category) cats[c.category] = true; if (c.manufacturer) mans[c.manufacturer] = true; if (c.model) mods[c.model] = true; });
         document.getElementById('itemNameList').innerHTML = Object.keys(names).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
         document.getElementById('categoryList').innerHTML = Object.keys(cats).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
         document.getElementById('manufacturerList').innerHTML = Object.keys(mans).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
@@ -1237,52 +1119,27 @@
         var grp = document.getElementById('itemInitialStockGroup');
         if (itemId) {
           var it = getCatalogItem(itemId); if (!it) return;
-          document.getElementById('itemId').value = it.id; document.getElementById('itemName').value = it.name;
-          document.getElementById('itemSku').value = it.sku || ''; document.getElementById('itemCategory').value = it.category || '';
-          document.getElementById('itemManufacturer').value = it.manufacturer || ''; document.getElementById('itemModel').value = it.model || '';
-          document.getElementById('itemUnit').value = it.unit; document.getElementById('itemPurchasePrice').value = it.purchasePrice;
-          document.getElementById('itemSalePrice').value = it.salePrice; document.getElementById('itemMinStock').value = it.minStock || 0;
+          document.getElementById('itemId').value = it.id; document.getElementById('itemName').value = it.name; document.getElementById('itemSku').value = it.sku || ''; document.getElementById('itemCategory').value = it.category || ''; document.getElementById('itemManufacturer').value = it.manufacturer || ''; document.getElementById('itemModel').value = it.model || ''; document.getElementById('itemUnit').value = it.unit; document.getElementById('itemPurchasePrice').value = it.purchasePrice; document.getElementById('itemSalePrice').value = it.salePrice; document.getElementById('itemMinStock').value = it.minStock || 0;
           grp.classList.add('hidden');
-        } else {
-          document.getElementById('itemForm').reset(); document.getElementById('itemId').value = '';
-          grp.classList.toggle('hidden', itemModalFromIncome);
-        }
+        } else { document.getElementById('itemForm').reset(); document.getElementById('itemId').value = ''; grp.classList.toggle('hidden', itemModalFromIncome); }
         openModal('itemModal');
       }
 
       function openWorkModal(workId) {
-        if (workId) {
-          var w = getWork(workId); if (!w) return;
-          document.getElementById('workId').value = w.id; document.getElementById('workName').value = w.name;
-          document.getElementById('workUnit').value = w.unit; document.getElementById('workPrice').value = w.price; document.getElementById('workNote').value = w.note || '';
-        } else { document.getElementById('workForm').reset(); document.getElementById('workId').value = ''; document.getElementById('workUnit').value = 'шт'; }
+        if (workId) { var w = getWork(workId); if (!w) return; document.getElementById('workId').value = w.id; document.getElementById('workName').value = w.name; document.getElementById('workUnit').value = w.unit; document.getElementById('workPrice').value = w.price; document.getElementById('workNote').value = w.note || ''; }
+        else { document.getElementById('workForm').reset(); document.getElementById('workId').value = ''; document.getElementById('workUnit').value = 'шт'; }
         openModal('workModal');
       }
 
       function openCpModal(cpId) {
-        if (cpId) {
-          var cp = getCounterparty(cpId); if (!cp) return;
-          document.getElementById('cpModalTitle').textContent = 'Редагування контрагента';
-          document.getElementById('cpId').value = cp.id; document.getElementById('cpName').value = cp.name;
-          document.getElementById('cpPhone').value = cp.phone || ''; document.getElementById('cpRole').value = cp.role; document.getElementById('cpNotes').value = cp.notes || '';
-        } else {
-          document.getElementById('cpModalTitle').textContent = 'Новий контрагент';
-          document.getElementById('cpForm').reset(); document.getElementById('cpId').value = '';
-        }
+        if (cpId) { var cp = getCounterparty(cpId); if (!cp) return; document.getElementById('cpId').value = cp.id; document.getElementById('cpName').value = cp.name; document.getElementById('cpPhone').value = cp.phone || ''; document.getElementById('cpRole').value = cp.role; document.getElementById('cpNotes').value = cp.notes || ''; }
+        else { document.getElementById('cpForm').reset(); document.getElementById('cpId').value = ''; }
         openModal('cpModal');
       }
 
       function openToolModal(toolId) {
-        if (toolId) {
-          var t = state.tools.find(function (x) { return x.id === toolId; }); if (!t) return;
-          document.getElementById('toolId').value = t.id; document.getElementById('toolName').value = t.name;
-          document.getElementById('toolSerial').value = t.serial || ''; document.getElementById('toolPrice').value = t.price || 0;
-          document.getElementById('toolBuyDate').value = t.buyDate; document.getElementById('toolLifeMonths').value = t.lifeMonths || 12;
-          document.getElementById('toolExpiryDate').value = t.expiryDate; document.getElementById('toolNote').value = t.note || '';
-        } else {
-          document.getElementById('toolForm').reset(); document.getElementById('toolId').value = '';
-          var now = todayISO(); document.getElementById('toolBuyDate').value = now; document.getElementById('toolExpiryDate').value = addMonthsISO(now, 12);
-        }
+        if (toolId) { var t = state.tools.find(function (x) { return x.id === toolId; }); if (!t) return; document.getElementById('toolId').value = t.id; document.getElementById('toolName').value = t.name; document.getElementById('toolSerial').value = t.serial || ''; document.getElementById('toolPrice').value = t.price || 0; document.getElementById('toolBuyDate').value = t.buyDate; document.getElementById('toolLifeMonths').value = t.lifeMonths || 12; document.getElementById('toolExpiryDate').value = t.expiryDate; document.getElementById('toolNote').value = t.note || ''; }
+        else { document.getElementById('toolForm').reset(); document.getElementById('toolId').value = ''; var now = todayISO(); document.getElementById('toolBuyDate').value = now; document.getElementById('toolExpiryDate').value = addMonthsISO(now, 12); }
         openModal('toolModal');
       }
 
@@ -1290,20 +1147,9 @@
         var exec = state.executor || { name: '', phone: '' };
         var whHtml = state.warehouses.map(function (w) { return '<div class="alert-row"><strong>' + esc(w.name) + '</strong><button type="button" class="btn btn-light btn-sm" data-del-wh="' + esc(w.id) + '">🗑️</button></div>'; }).join('');
         document.getElementById('settingsModalBody').innerHTML =
-          '<div class="card stack"><h3 class="card-title">Реквізити Виконавця робіт (для актів)</h3>' +
-            '<div class="grid-2">' +
-              '<div><label class="field-label">Назва / ПІБ виконавця</label><input type="text" id="execNameInput" value="' + esc(exec.name) + '" placeholder="Напр. ФОП / Майстер"></div>' +
-              '<div><label class="field-label">Номер телефону</label><input type="text" id="execPhoneInput" value="' + esc(exec.phone) + '" placeholder="+380..."></div>' +
-            '</div>' +
-            '<button type="button" class="btn btn-primary btn-sm" id="btnSaveExecutor">Зберегти реквізити</button>' +
-          '</div>' +
+          '<div class="card stack"><h3 class="card-title">Реквізити Виконавця</h3><div class="grid-2"><div><label class="field-label">Назва / ПІБ</label><input type="text" id="execNameInput" value="' + esc(exec.name) + '"></div><div><label class="field-label">Телефон</label><input type="text" id="execPhoneInput" value="' + esc(exec.phone) + '"></div></div><button type="button" class="btn btn-primary btn-sm" id="btnSaveExecutor">Зберегти реквізити</button></div>' +
           '<div class="card stack"><h3 class="card-title">Склади</h3><div class="row"><input type="text" id="newWhInput" placeholder="Назва складу"><button type="button" class="btn btn-primary" id="btnAddWh">+ Додати</button></div>' + whHtml + '</div>' +
-          '<div class="card stack"><h3 class="card-title">Резервне копіювання JSON (Count v9)</h3>' +
-            '<textarea id="backupJsonText" rows="5" placeholder="Натисніть «Показати JSON» або вставте текст..."></textarea>' +
-            '<div class="grid-2"><button type="button" class="btn btn-outline-primary btn-sm" id="btnDownloadJsonFile">⬇ Завантажити файл JSON</button><label class="btn btn-light btn-sm" style="margin:0; cursor:pointer;">⬆ Завантажити файл<input type="file" id="importJsonFileInput" accept=".json,application/json" style="display:none;"></label></div>' +
-            '<div class="grid-3"><button type="button" class="btn btn-outline-primary btn-sm" id="btnShowJsonText">👁 Показати JSON</button><button type="button" class="btn btn-primary btn-sm" id="btnCopyJsonText">📋 Копіювати JSON</button><button type="button" class="btn btn-success btn-sm" id="btnImportJsonText">✅ Відновити з тексту</button></div>' +
-            '<button type="button" class="btn btn-danger" id="btnWipeAll">🗑️ Очистити базу</button>' +
-          '</div>';
+          '<div class="card stack"><h3 class="card-title">Резервне копіювання JSON</h3><textarea id="backupJsonText" rows="5"></textarea><div class="grid-2"><button type="button" class="btn btn-outline-primary btn-sm" id="btnDownloadJsonFile">⬇ Завантажити JSON</button><label class="btn btn-light btn-sm" style="margin:0; cursor:pointer;">⬆ Завантажити файл<input type="file" id="importJsonFileInput" accept=".json,application/json" style="display:none;"></label></div><div class="grid-3"><button type="button" class="btn btn-outline-primary btn-sm" id="btnShowJsonText">👁 Показати</button><button type="button" class="btn btn-primary btn-sm" id="btnCopyJsonText">📋 Копіювати</button><button type="button" class="btn btn-success btn-sm" id="btnImportJsonText">✅ Відновити</button></div><button type="button" class="btn btn-danger" id="btnWipeAll">🗑️ Очистити базу</button></div>';
         openModal('settingsModal');
       }
 
@@ -1315,64 +1161,26 @@
         var isPrintable = doc.type === 'expense' || doc.type === 'income';
         document.getElementById('btnPrintPdf').classList.toggle('hidden', !isPrintable);
         document.getElementById('docViewTitle').textContent = doc.docNumber;
-
-        var docHeading = doc.type === 'income'
-          ? 'Прихідний ордер № ' + esc(doc.docNumber)
-          : (doc.type === 'fuel' ? 'Витрата на пальне № ' + esc(doc.docNumber) : 'АКТ / ДОКУМЕНТ № ' + esc(doc.docNumber));
-
-        var cpLabel = 'Контрагент';
-        if (cp) {
-          if (cp.role === 'client') cpLabel = 'Замовник';
-          else if (cp.role === 'supplier') cpLabel = 'Постачальник';
-          else cpLabel = doc.type === 'income' ? 'Постачальник' : 'Замовник';
-        }
-
+        var docHeading = doc.type === 'income' ? 'Прихідний ордер № ' + esc(doc.docNumber) : (doc.type === 'adjustment' ? 'Акт коригування залишків № ' + esc(doc.docNumber) : (doc.type === 'fuel' ? 'Витрата на пальне № ' + esc(doc.docNumber) : 'АКТ / ДОКУМЕНТ № ' + esc(doc.docNumber)));
+        var cpLabel = cp ? (cp.role === 'client' ? 'Замовник' : (cp.role === 'supplier' ? 'Постачальник' : (doc.type === 'income' ? 'Постачальник' : 'Замовник'))) : 'Контрагент';
         var cpMetaHtml = cp ? ' • ' + esc(cpLabel) + ': <strong>' + esc(cp.name) + '</strong>' : '';
-        var matRows = (doc.lines || []).map(function (l, i) {
-          return '<tr><td class="ctr">' + (i + 1) + '</td><td>' + esc(formatItemTitle(l.itemId, l.name)) + '</td><td class="ctr">' + esc(l.unit) + '</td><td class="num">' + l.qty + '</td><td class="num">' + Number(l.price).toFixed(2) + '</td><td class="num">' + Number(l.sum).toFixed(2) + '</td></tr>';
-        }).join('');
+        var matRows = (doc.lines || []).map(function (l, i) { return '<tr><td class="ctr">' + (i + 1) + '</td><td>' + esc(formatItemTitle(l.itemId, l.name)) + '</td><td class="ctr">' + esc(l.unit) + '</td><td class="num">' + l.qty + '</td><td class="num">' + Number(l.price).toFixed(2) + '</td><td class="num">' + Number(l.sum).toFixed(2) + '</td></tr>'; }).join('');
         var matSum = (doc.lines || []).reduce(function (s, l) { return s + Number(l.sum || 0); }, 0);
-        var workRows = (doc.workLines || []).map(function (w, i) {
-          var card = getWork(w.workId);
-          var note = w.note || (card ? card.note : '') || '';
-          return '<tr><td class="ctr">' + (i + 1) + '</td><td>' + esc(w.name) + '</td><td class="ctr">' + esc(w.unit) + '</td><td class="num">' + w.qty + '</td><td class="num">' + Number(w.price).toFixed(2) + '</td><td class="num">' + Number(w.sum).toFixed(2) + '</td><td>' + esc(note) + '</td></tr>';
-        }).join('');
+        var workRows = (doc.workLines || []).map(function (w, i) { var card = getWork(w.workId); var note = w.note || (card ? card.note : '') || ''; return '<tr><td class="ctr">' + (i + 1) + '</td><td>' + esc(w.name) + '</td><td class="ctr">' + esc(w.unit) + '</td><td class="num">' + w.qty + '</td><td class="num">' + Number(w.price).toFixed(2) + '</td><td class="num">' + Number(w.sum).toFixed(2) + '</td><td>' + esc(note) + '</td></tr>'; }).join('');
         var workSum = (doc.workLines || []).reduce(function (s, w) { return s + Number(w.sum || 0); }, 0);
-
-        var summaryHtml = doc.type === 'income'
-          ? '<div class="pdf-summary"><strong>РАЗОМ по прихідному ордеру: ' + fmtMoney(matSum) + '</strong></div>'
-          : (doc.type === 'fuel'
-            ? '<div class="pdf-summary">Авто: <strong>' + esc(doc.vehicle || '—') + '</strong> • Кілометраж: <strong>' + esc(doc.odometer || '—') + ' км</strong>' + (doc.liters ? ' • Літри: <strong>' + esc(doc.liters) + ' л</strong>' : '') + ' • <strong>РАЗОМ: ' + fmtMoney(doc.total) + '</strong></div>'
-            : '<div class="pdf-summary">Матеріали: <strong>' + fmtMoney(matSum) + '</strong> • Роботи: <strong>' + fmtMoney(workSum) + '</strong> • <strong>РАЗОМ: ' + fmtMoney(matSum + workSum) + '</strong></div>');
-
-        var signsHtml = '';
-        if (doc.type === 'expense') {
-          signsHtml = '<div class="pdf-signs"><div><strong>Виконавець:</strong> ' + esc(exec.name || '') + (exec.phone ? ' (' + esc(exec.phone) + ')' : '') + '<div class="sign-line"></div></div><div><strong>' + esc(cpLabel) + ':</strong> ' + (cp ? '<strong>' + esc(cp.name) + '</strong>' : '') + '<div class="sign-line"></div></div></div>';
-        } else if (doc.type === 'income') {
-          signsHtml = '<div class="pdf-signs"><div><strong>' + esc(cpLabel) + ':</strong> ' + (cp ? '<strong>' + esc(cp.name) + '</strong>' : '') + '<div class="sign-line"></div></div><div><strong>Виконавець:</strong> ' + esc(exec.name || '') + '<div class="sign-line"></div></div></div>';
-        }
-
-        document.getElementById('docViewContent').innerHTML =
-          '<div class="pdf-header">' +
-            '<div><h2 style="margin:0;">' + docHeading + '</h2><div>Дата: ' + esc(doc.date) + cpMetaHtml + (doc.objectName ? ' • ' + esc(doc.objectName) : '') + '</div></div>' +
-            '<div style="text-align:right; font-size:13px;"><strong>Count</strong>' + (exec.name ? '<div>Виконавець: ' + esc(exec.name) + '</div>' : '') + (exec.phone ? '<div>Тел.: ' + esc(exec.phone) + '</div>' : '') + '</div>' +
-          '</div>' +
-          (matRows ? '<h4>Матеріали</h4><table class="pdf-table"><thead><tr><th>№</th><th>Назва (Виробник, Модель)</th><th>Од.</th><th class="num">К-сть</th><th class="num">Ціна</th><th class="num">Сума</th></tr></thead><tbody>' + matRows + '</tbody></table>' : '') +
-          (workRows ? '<h4>Роботи</h4><table class="pdf-table"><thead><tr><th>№</th><th>Робота</th><th>Од.</th><th class="num">К-сть</th><th class="num">Ціна</th><th class="num">Сума</th><th>Примітка</th></tr></thead><tbody>' + workRows + '</tbody></table>' : '') +
-          summaryHtml + signsHtml;
+        var summaryHtml = doc.type === 'adjustment'
+          ? '<div class="pdf-summary">Причина: <strong>' + esc(doc.objectName || '—') + '</strong> • Фінанси: <strong>' + esc(doc.adjFinance || 'none') + '</strong> • <strong>РАЗОМ: ' + fmtMoney(doc.total) + '</strong></div>'
+          : (doc.type === 'income' ? '<div class="pdf-summary"><strong>РАЗОМ: ' + fmtMoney(matSum) + '</strong></div>' : '<div class="pdf-summary">Матеріали: <strong>' + fmtMoney(matSum) + '</strong> • Роботи: <strong>' + fmtMoney(workSum) + '</strong> • <strong>РАЗОМ: ' + fmtMoney(matSum + workSum) + '</strong></div>');
+        var signsHtml = doc.type === 'expense'
+          ? '<div class="pdf-signs"><div><strong>Виконавець:</strong> ' + esc(exec.name || '') + '<div class="sign-line"></div></div><div><strong>' + esc(cpLabel) + ':</strong> ' + (cp ? '<strong>' + esc(cp.name) + '</strong>' : '') + '<div class="sign-line"></div></div></div>'
+          : (doc.type === 'income' ? '<div class="pdf-signs"><div><strong>' + esc(cpLabel) + ':</strong> ' + (cp ? '<strong>' + esc(cp.name) + '</strong>' : '') + '<div class="sign-line"></div></div><div><strong>Виконавець:</strong> ' + esc(exec.name || '') + '<div class="sign-line"></div></div></div>' : '');
+        document.getElementById('docViewContent').innerHTML = '<div class="pdf-header"><div><h2 style="margin:0;">' + docHeading + '</h2><div>Дата: ' + esc(doc.date) + cpMetaHtml + (doc.objectName ? ' • ' + esc(doc.objectName) : '') + '</div></div><div style="text-align:right; font-size:13px;"><strong>Count</strong></div></div>' + (matRows ? '<table class="pdf-table"><thead><tr><th>№</th><th>Назва</th><th>Од.</th><th class="num">К-сть</th><th class="num">Ціна</th><th class="num">Сума</th></tr></thead><tbody>' + matRows + '</tbody></table>' : '') + (workRows ? '<table class="pdf-table"><thead><tr><th>№</th><th>Робота</th><th>Од.</th><th class="num">К-сть</th><th class="num">Ціна</th><th class="num">Сума</th><th>Примітка</th></tr></thead><tbody>' + workRows + '</tbody></table>' : '') + summaryHtml + signsHtml;
         openModal('docViewModal');
       }
 
       function upsertDocument(doc) {
-        if (editingDocId) {
-          doc.id = editingDocId;
-          var idx = state.documents.findIndex(function (d) { return d.id === editingDocId; });
-          if (idx !== -1) state.documents[idx] = doc;
-          else state.documents.unshift(doc);
-          editingDocId = null;
-        } else {
-          state.documents.unshift(doc);
-        }
+        if (editingDocId) { doc.id = editingDocId; var idx = state.documents.findIndex(function (d) { return d.id === editingDocId; }); if (idx !== -1) state.documents[idx] = doc; else state.documents.unshift(doc); editingDocId = null; }
+        else state.documents.unshift(doc);
         applyDocumentEffects(doc);
       }
 
@@ -1381,12 +1189,9 @@
         document.getElementById('subBar').addEventListener('click', function (e) { if (e.target.closest('#btnSubSettings')) { openSettingsModal(); return; } var c = e.target.closest('.chip'); if (c && c.getAttribute('data-tab')) navigate(c.getAttribute('data-tab')); });
         document.getElementById('btnHeaderAlerts').addEventListener('click', openAlertsModal);
         document.getElementById('btnHeaderSettings').addEventListener('click', openSettingsModal);
-        document.getElementById('btnPrintPdf').addEventListener('click', function () {
-          closeModal('settingsModal');
-          closeModal('confirmModal');
-          closeModal('alertsModal');
-          setTimeout(function () { window.print(); }, 60);
-        });
+        document.getElementById('btnDeleteBatchOnly').addEventListener('click', function () { executeBatchDelete(false); });
+        document.getElementById('btnDeleteBatchWithDoc').addEventListener('click', function () { executeBatchDelete(true); });
+        document.getElementById('btnPrintPdf').addEventListener('click', function () { closeModal('settingsModal'); closeModal('confirmModal'); closeModal('alertsModal'); closeModal('batchDeleteModal'); setTimeout(function () { window.print(); }, 60); });
         document.getElementById('btnDocEditFromView').addEventListener('click', function () { if (viewingDocId) startEditDocument(viewingDocId); });
         document.getElementById('confirmYesBtn').addEventListener('click', function () { closeModal('confirmModal'); if (confirmAction) { confirmAction(); confirmAction = null; } });
         document.addEventListener('click', function (e) {
@@ -1397,48 +1202,22 @@
         });
 
         document.getElementById('pickerSearch').addEventListener('input', function (e) { pickerQuery = e.target.value; renderPickerList(); });
-        document.getElementById('pickerList').addEventListener('click', function (e) {
-          var row = e.target.closest('[data-pick-id]'); if (!row) return;
-          var id = row.getAttribute('data-pick-id');
-          pickerSelected[id] = !pickerSelected[id];
-          renderPickerList();
-        });
+        document.getElementById('pickerList').addEventListener('click', function (e) { var row = e.target.closest('[data-pick-id]'); if (!row) return; var id = row.getAttribute('data-pick-id'); pickerSelected[id] = !pickerSelected[id]; renderPickerList(); });
         document.getElementById('btnPickerApply').addEventListener('click', applyPickerSelection);
 
         var main = document.getElementById('mainContent');
         main.addEventListener('click', function (e) {
           var t = e.target;
           if (t.closest('[data-submit-pdf]')) openPdfAfterSubmit = t.closest('[data-submit-pdf]').getAttribute('data-submit-pdf') === '1';
-          if (t.closest('[data-dash-group]')) {
-            var grp = t.closest('[data-dash-group]').getAttribute('data-dash-group');
-            finGroupFilter = finGroupFilter === grp ? 'all' : grp;
-            render();
-            return;
-          }
+          if (t.closest('[data-dash-group]')) { var grp = t.closest('[data-dash-group]').getAttribute('data-dash-group'); finGroupFilter = finGroupFilter === grp ? 'all' : grp; render(); return; }
           if (t.closest('#btnClearDashFilter')) { finGroupFilter = 'all'; render(); return; }
           if (t.closest('[data-fin-filter]')) { finGroupFilter = t.closest('[data-fin-filter]').getAttribute('data-fin-filter'); render(); return; }
           if (t.closest('[data-wh-sub]')) { whSubTab = t.closest('[data-wh-sub]').getAttribute('data-wh-sub'); render(); return; }
-          if (t.closest('#btnAddCat')) {
-            var nc = (document.getElementById('newCatInput').value || '').trim();
-            if (!nc) return;
-            if (!state.catalog.some(function (c) { return (c.category || '') === nc; })) {
-              state.catalog.unshift({ id: uid('item'), name: 'Нова позиція (' + nc + ')', sku: '', category: nc, manufacturer: '', model: '', unit: 'шт', purchasePrice: 0, salePrice: 0, minStock: 0 });
-            }
-            saveState(); showToast('Категорію додано'); render(); return;
-          }
-          if (t.closest('[data-cat-rename-btn]')) {
-            var oldCat = t.closest('[data-cat-rename-btn]').getAttribute('data-cat-rename-btn');
-            var inp = main.querySelector('[data-cat-rename-input="' + oldCat.replace(/"/g, '&quot;') + '"]');
-            var newCat = inp ? inp.value.trim() : '';
-            if (!newCat) return;
-            state.catalog.forEach(function (c) { if ((c.category || 'Інше') === oldCat) c.category = newCat; });
-            saveState(); showToast('Категорію оновлено'); render(); return;
-          }
-          if (t.closest('[data-cat-del-btn]')) {
-            var delCat = t.closest('[data-cat-del-btn]').getAttribute('data-cat-del-btn');
-            state.catalog.forEach(function (c) { if ((c.category || 'Інше') === delCat) c.category = 'Інше'; });
-            saveState(); showToast('Перенесено в «Інше»'); render(); return;
-          }
+          if (t.closest('[data-del-batch]')) { e.stopPropagation(); openBatchDeleteModal([t.closest('[data-del-batch]').getAttribute('data-del-batch')]); return; }
+          if (t.closest('#btnCleanOrphans')) { openBatchDeleteModal(findOrphanBatches().map(function (s) { return s.batchId; }), 'Очистка осиротілих / фантомних партій'); return; }
+          if (t.closest('#btnAddCat')) { var nc = (document.getElementById('newCatInput').value || '').trim(); if (!nc) return; if (!state.catalog.some(function (c) { return (c.category || '') === nc; })) state.catalog.unshift({ id: uid('item'), name: 'Нова позиція (' + nc + ')', sku: '', category: nc, manufacturer: '', model: '', unit: 'шт', purchasePrice: 0, salePrice: 0, minStock: 0 }); saveState(); showToast('Категорію додано'); render(); return; }
+          if (t.closest('[data-cat-rename-btn]')) { var oldCat = t.closest('[data-cat-rename-btn]').getAttribute('data-cat-rename-btn'); var inp = main.querySelector('[data-cat-rename-input="' + oldCat.replace(/"/g, '&quot;') + '"]'); var newCat = inp ? inp.value.trim() : ''; if (!newCat) return; state.catalog.forEach(function (c) { if ((c.category || 'Інше') === oldCat) c.category = newCat; }); saveState(); showToast('Категорію оновлено'); render(); return; }
+          if (t.closest('[data-cat-del-btn]')) { var delCat = t.closest('[data-cat-del-btn]').getAttribute('data-cat-del-btn'); state.catalog.forEach(function (c) { if ((c.category || 'Інше') === delCat) c.category = 'Інше'; }); saveState(); showToast('Перенесено в «Інше»'); render(); return; }
           if (t.closest('#btnCancelEditDoc')) { cancelEditDocument(); return; }
           if (t.closest('[data-open-picker]')) { openPicker({ mode: t.closest('[data-open-picker]').getAttribute('data-open-picker') }); return; }
           if (t.closest('[data-goto-op]')) { editingDocId = null; opMode = t.closest('[data-goto-op]').getAttribute('data-goto-op'); navigate('operations'); return; }
@@ -1458,24 +1237,10 @@
           if (t.closest('[data-del-work]')) { var wid = t.closest('[data-del-work]').getAttribute('data-del-work'); state.works = state.works.filter(function (w) { return w.id !== wid; }); saveState(); render(); return; }
           if (t.closest('[data-open-tool]')) { openToolModal(null); return; }
           if (t.closest('[data-edit-tool]')) { openToolModal(t.closest('[data-edit-tool]').getAttribute('data-edit-tool')); return; }
-          if (t.closest('#btnOpenToolFromIncome')) {
-            var sel = document.getElementById('tfiBatchSelect');
-            sel.innerHTML = state.stock.filter(function (s) { return Number(s.qty) > 0; }).map(function (s) {
-              var c = getCatalogItem(s.itemId); if (!c) return '';
-              return '<option value="' + esc(s.batchId) + '">' + esc(formatItemTitle(c)) + ' • ' + esc(getWhName(s.warehouseId)) + ' (' + s.qty + ' ' + esc(c.unit) + ', ' + fmtMoney(s.purchasePrice) + ')</option>';
-            }).join('');
-            openModal('toolFromIncomeModal');
-            return;
-          }
+          if (t.closest('#btnOpenToolFromIncome')) { var sel = document.getElementById('tfiBatchSelect'); sel.innerHTML = state.stock.filter(function (s) { return Number(s.qty) > 0; }).map(function (s) { var c = getCatalogItem(s.itemId); if (!c) return ''; return '<option value="' + esc(s.batchId) + '">' + esc(formatItemTitle(c)) + ' • ' + s.qty + ' ' + esc(c.unit) + '</option>'; }).join(''); openModal('toolFromIncomeModal'); return; }
           if (t.closest('[data-view-doc]')) { openDocViewModal(t.closest('[data-view-doc]').getAttribute('data-view-doc')); return; }
           if (t.closest('[data-edit-doc]')) { startEditDocument(t.closest('[data-edit-doc]').getAttribute('data-edit-doc')); return; }
-          if (t.closest('[data-del-doc]')) {
-            var did = t.closest('[data-del-doc]').getAttribute('data-del-doc');
-            var doc = state.documents.find(function (d) { return d.id === did; });
-            if (doc) { revertDocumentEffects(doc); state.documents = state.documents.filter(function (d) { return d.id !== did; }); saveState(); render(); }
-            return;
-          }
-
+          if (t.closest('[data-del-doc]')) { var did = t.closest('[data-del-doc]').getAttribute('data-del-doc'); var doc = state.documents.find(function (d) { return d.id === did; }); if (doc) { revertDocumentEffects(doc); state.documents = state.documents.filter(function (d) { return d.id !== did; }); saveState(); render(); } return; }
           if (t.closest('#btnNewItemFromIncome')) { itemModalFromIncome = true; openItemModal(null, incDraft.warehouseId); return; }
           if (t.closest('[data-inc-del]')) { incDraft.lines.splice(Number(t.closest('[data-inc-del]').getAttribute('data-inc-del')), 1); render(); }
           if (t.closest('[data-exp-del]')) { expDraft.lines.splice(Number(t.closest('[data-exp-del]').getAttribute('data-exp-del')), 1); render(); }
@@ -1501,11 +1266,7 @@
           else if (t.id === 'payDate') { payDraft.date = normalizeDocDate(t.value); t.value = payDraft.date; }
           else if (t.id === 'fuelDate') { fuelDraft.date = normalizeDocDate(t.value); t.value = fuelDraft.date; }
           else if (t.hasAttribute('data-inc-wh')) { incDraft.lines[Number(t.getAttribute('data-inc-wh'))].warehouseId = t.value; }
-          else if (t.hasAttribute('data-wo-tool')) {
-            var tid = t.getAttribute('data-wo-tool');
-            if (t.checked) writeoffDraft.toolIds.push(tid);
-            else writeoffDraft.toolIds = writeoffDraft.toolIds.filter(function (x) { return x !== tid; });
-          }
+          else if (t.hasAttribute('data-wo-tool')) { var tid = t.getAttribute('data-wo-tool'); if (t.checked) writeoffDraft.toolIds.push(tid); else writeoffDraft.toolIds = writeoffDraft.toolIds.filter(function (x) { return x !== tid; }); }
         });
 
         main.addEventListener('input', function (e) {
@@ -1538,170 +1299,58 @@
 
         main.addEventListener('submit', function (e) {
           e.preventDefault();
-          var shouldOpenPdf = openPdfAfterSubmit;
-          openPdfAfterSubmit = false;
+          var shouldOpenPdf = openPdfAfterSubmit; openPdfAfterSubmit = false;
           if (e.target.id === 'incomeForm') {
-            var incDate = normalizeDocDate(document.getElementById('incDate').value);
             var lines = incDraft.lines.map(function (l) { return { itemId: l.itemId, name: formatItemTitle(l.itemId, l.name), unit: l.unit, warehouseId: l.warehouseId || incDraft.warehouseId, qty: Number(l.qty), price: Number(l.price), sum: Number((l.qty * l.price).toFixed(2)) }; });
-            var doc = { id: uid('doc'), type: 'income', docNumber: incDraft.docNumber, date: incDate, warehouseId: incDraft.warehouseId, counterpartyId: incDraft.counterpartyId, objectName: 'Прихідний ордер', lines: lines, workLines: [], total: lines.reduce(function (s, l) { return s + l.sum; }, 0) };
-            upsertDocument(doc);
-            incDraft = { warehouseId: incDraft.warehouseId, counterpartyId: '', docNumber: nextDocNum('ПР'), date: todayISO(), note: '', lines: [] };
-            saveState(); showToast('Прихідний ордер збережено'); render();
-            if (shouldOpenPdf) openDocViewModal(doc.id);
+            var doc = { id: uid('doc'), type: 'income', docNumber: incDraft.docNumber, date: normalizeDocDate(document.getElementById('incDate').value), warehouseId: incDraft.warehouseId, counterpartyId: incDraft.counterpartyId, objectName: 'Прихідний ордер', lines: lines, workLines: [], total: lines.reduce(function (s, l) { return s + l.sum; }, 0) };
+            upsertDocument(doc); incDraft = { warehouseId: incDraft.warehouseId, counterpartyId: '', docNumber: nextDocNum('ПР'), date: todayISO(), note: '', lines: [] }; saveState(); showToast('Прихід збережено'); render(); if (shouldOpenPdf) openDocViewModal(doc.id);
           }
           if (e.target.id === 'expenseForm') {
-            var expDate = normalizeDocDate(document.getElementById('expDate').value);
             var mLines = expDraft.lines.map(function (l) { return { batchId: l.batchId, batchDoc: l.batchDoc, itemId: l.itemId, name: formatItemTitle(l.itemId, l.name), unit: l.unit, warehouseId: l.warehouseId || expDraft.warehouseId, qty: Number(l.qty), purchasePrice: Number(l.purchasePrice || 0), price: Number(l.price), sum: Number((l.qty * l.price).toFixed(2)) }; });
             var wLines = expDraft.workLines.map(function (w) { var card = getWork(w.workId); return { workId: w.workId, name: w.name, unit: w.unit, note: w.note || (card ? card.note : '') || '', qty: Number(w.qty), price: Number(w.price), sum: Number((w.qty * w.price).toFixed(2)) }; });
-            var total = mLines.reduce(function (s, l) { return s + l.sum; }, 0) + wLines.reduce(function (s, w) { return s + w.sum; }, 0);
-            var docE = { id: uid('doc'), type: 'expense', docNumber: expDraft.docNumber, date: expDate, warehouseId: expDraft.warehouseId, counterpartyId: expDraft.counterpartyId, objectName: expDraft.objectName, lines: mLines, workLines: wLines, total: total, payNow: expDraft.payNow };
-            upsertDocument(docE);
-            expDraft = { warehouseId: expDraft.warehouseId, counterpartyId: '', objectName: '', docNumber: nextDocNum('АКТ'), date: todayISO(), lines: [], workLines: [], payNow: false };
-            saveState(); showToast('Акт збережено'); render();
-            if (shouldOpenPdf) openDocViewModal(docE.id);
+            var docE = { id: uid('doc'), type: 'expense', docNumber: expDraft.docNumber, date: normalizeDocDate(document.getElementById('expDate').value), warehouseId: expDraft.warehouseId, counterpartyId: expDraft.counterpartyId, objectName: expDraft.objectName, lines: mLines, workLines: wLines, total: mLines.reduce(function (s, l) { return s + l.sum; }, 0) + wLines.reduce(function (s, w) { return s + w.sum; }, 0), payNow: expDraft.payNow };
+            upsertDocument(docE); expDraft = { warehouseId: expDraft.warehouseId, counterpartyId: '', objectName: '', docNumber: nextDocNum('АКТ'), date: todayISO(), lines: [], workLines: [], payNow: false }; saveState(); showToast('Акт збережено'); render(); if (shouldOpenPdf) openDocViewModal(docE.id);
           }
           if (e.target.id === 'writeoffForm') {
-            var woDate = normalizeDocDate(document.getElementById('woDate').value);
             var wLinesO = writeoffDraft.lines.map(function (l) { return { batchId: l.batchId, batchDoc: l.batchDoc, itemId: l.itemId, name: formatItemTitle(l.itemId, l.name), unit: l.unit, warehouseId: l.warehouseId || writeoffDraft.warehouseId, qty: Number(l.qty), purchasePrice: Number(l.purchasePrice || 0), price: Number(l.purchasePrice || 0), sum: Number((l.qty * (l.purchasePrice || 0)).toFixed(2)) }; });
             var tSum = writeoffDraft.toolIds.reduce(function (s, id) { var tl = state.tools.find(function (x) { return x.id === id; }); return s + (tl ? Number(tl.price || 0) : 0); }, 0);
-            var docW = { id: uid('doc'), type: 'writeoff', docNumber: writeoffDraft.docNumber, date: woDate, warehouseId: writeoffDraft.warehouseId, counterpartyId: '', objectName: writeoffDraft.reason, lines: wLinesO, workLines: [], toolIds: writeoffDraft.toolIds.slice(), total: wLinesO.reduce(function (s, l) { return s + l.sum; }, 0) + tSum };
-            upsertDocument(docW);
-            writeoffDraft = { warehouseId: writeoffDraft.warehouseId, docNumber: nextDocNum('СП'), date: todayISO(), reason: 'Розхідники / знос', lines: [], toolIds: [] };
-            saveState(); showToast('Списання збережено'); render();
+            var docW = { id: uid('doc'), type: 'writeoff', docNumber: writeoffDraft.docNumber, date: normalizeDocDate(document.getElementById('woDate').value), warehouseId: writeoffDraft.warehouseId, counterpartyId: '', objectName: writeoffDraft.reason, lines: wLinesO, workLines: [], toolIds: writeoffDraft.toolIds.slice(), total: wLinesO.reduce(function (s, l) { return s + l.sum; }, 0) + tSum };
+            upsertDocument(docW); writeoffDraft = { warehouseId: writeoffDraft.warehouseId, docNumber: nextDocNum('СП'), date: todayISO(), reason: 'Розхідники / знос', lines: [], toolIds: [] }; saveState(); showToast('Списання збережено'); render();
           }
           if (e.target.id === 'assemblyForm') {
-            var asmDate = normalizeDocDate(document.getElementById('asmDate').value);
-            var outId = asmDraft.outputItemId || uid('item'), outName = asmDraft.outputName.trim() || 'Комплект';
-            var cost = asmDraft.components.reduce(function (s, c) { return s + Number(c.qty) * Number(c.price); }, 0);
+            var outId = asmDraft.outputItemId || uid('item'), outName = asmDraft.outputName.trim() || 'Комплект', cost = asmDraft.components.reduce(function (s, c) { return s + Number(c.qty) * Number(c.price); }, 0);
             if (!getCatalogItem(outId)) state.catalog.unshift({ id: outId, name: outName, sku: '', category: 'Комплекти', unit: 'компл', purchasePrice: cost, salePrice: Number((cost * 1.35).toFixed(2)), minStock: 0 });
-            var docA = { id: uid('doc'), type: 'assembly', docNumber: asmDraft.docNumber, date: asmDate, warehouseId: asmDraft.warehouseId, objectName: 'Комплектація: ' + outName, outputItemId: outId, outputName: outName, outputQty: 1, lines: asmDraft.components, workLines: [], total: cost };
-            upsertDocument(docA);
-            asmDraft = { warehouseId: asmDraft.warehouseId, docNumber: nextDocNum('ЗБ'), date: todayISO(), outputMode: 'new', outputItemId: '', outputName: '', qty: 1, salePrice: '', components: [] };
-            saveState(); showToast('Комплектацію збережено'); render();
+            var docA = { id: uid('doc'), type: 'assembly', docNumber: asmDraft.docNumber, date: normalizeDocDate(document.getElementById('asmDate').value), warehouseId: asmDraft.warehouseId, objectName: 'Комплектація: ' + outName, outputItemId: outId, outputName: outName, outputQty: 1, lines: asmDraft.components, workLines: [], total: cost };
+            upsertDocument(docA); asmDraft = { warehouseId: asmDraft.warehouseId, docNumber: nextDocNum('ЗБ'), date: todayISO(), outputMode: 'new', outputItemId: '', outputName: '', qty: 1, salePrice: '', components: [] }; saveState(); showToast('Комплектацію збережено'); render();
           }
           if (e.target.id === 'paymentForm') {
-            var payDate = normalizeDocDate(document.getElementById('payDate').value);
-            var amt = parseFloat(document.getElementById('payAmount').value) || 0;
-            var dir = document.getElementById('payDir').value;
-            var docP = { id: uid('doc'), type: 'payment', docNumber: payDraft.docNumber || nextDocNum('ОП'), date: payDate, direction: dir, counterpartyId: document.getElementById('payCounterparty').value, objectName: document.getElementById('payObject').value, lines: [], workLines: [], total: amt };
-            upsertDocument(docP);
-            payDraft = { direction: 'in', docNumber: nextDocNum('ОП'), counterpartyId: '', docId: '', objectName: '', amount: '', method: 'Готівка', date: todayISO(), note: '' };
-            saveState(); showToast('Оплату збережено'); render();
+            var docP = { id: uid('doc'), type: 'payment', docNumber: payDraft.docNumber || nextDocNum('ОП'), date: normalizeDocDate(document.getElementById('payDate').value), direction: document.getElementById('payDir').value, counterpartyId: document.getElementById('payCounterparty').value, objectName: document.getElementById('payObject').value, lines: [], workLines: [], total: parseFloat(document.getElementById('payAmount').value) || 0 };
+            upsertDocument(docP); payDraft = { direction: 'in', docNumber: nextDocNum('ОП'), counterpartyId: '', docId: '', objectName: '', amount: '', method: 'Готівка', date: todayISO(), note: '' }; saveState(); showToast('Оплату збережено'); render();
           }
           if (e.target.id === 'fuelForm') {
-            var fDate = normalizeDocDate(document.getElementById('fuelDate').value);
-            var fAmt = parseFloat(document.getElementById('fuelAmount').value) || 0;
-            var fOdo = parseFloat(document.getElementById('fuelOdometer').value) || 0;
-            var fLit = parseFloat(document.getElementById('fuelLiters').value) || 0;
-            var fVeh = (document.getElementById('fuelVehicle').value || '').trim();
-            var fNote = (document.getElementById('fuelNote').value || '').trim();
-            var docF = { id: uid('doc'), type: 'fuel', docNumber: fuelDraft.docNumber || nextDocNum('ПЛ'), date: fDate, vehicle: fVeh, odometer: fOdo, liters: fLit, note: fNote, objectName: fVeh || 'Пальне', lines: [], workLines: [], total: fAmt };
-            upsertDocument(docF);
-            fuelDraft = { docNumber: nextDocNum('ПЛ'), date: todayISO(), vehicle: '', odometer: '', liters: '', amount: '', note: '' };
-            saveState(); showToast('Витрату на пальне збережено'); render();
+            var docF = { id: uid('doc'), type: 'fuel', docNumber: fuelDraft.docNumber || nextDocNum('ПЛ'), date: normalizeDocDate(document.getElementById('fuelDate').value), vehicle: (document.getElementById('fuelVehicle').value || '').trim(), odometer: parseFloat(document.getElementById('fuelOdometer').value) || 0, liters: parseFloat(document.getElementById('fuelLiters').value) || 0, note: (document.getElementById('fuelNote').value || '').trim(), objectName: (document.getElementById('fuelVehicle').value || '').trim() || 'Пальне', lines: [], workLines: [], total: parseFloat(document.getElementById('fuelAmount').value) || 0 };
+            upsertDocument(docF); fuelDraft = { docNumber: nextDocNum('ПЛ'), date: todayISO(), vehicle: '', odometer: '', liters: '', amount: '', note: '' }; saveState(); showToast('Пальне збережено'); render();
           }
         });
 
-        document.getElementById('itemForm').addEventListener('submit', function (e) {
-          e.preventDefault();
-          var id = document.getElementById('itemId').value;
-          var data = { id: id || uid('item'), name: document.getElementById('itemName').value.trim(), sku: document.getElementById('itemSku').value.trim(), category: document.getElementById('itemCategory').value.trim() || 'Інше', manufacturer: document.getElementById('itemManufacturer').value.trim(), model: document.getElementById('itemModel').value.trim(), unit: document.getElementById('itemUnit').value, purchasePrice: parseFloat(document.getElementById('itemPurchasePrice').value) || 0, salePrice: parseFloat(document.getElementById('itemSalePrice').value) || 0, minStock: parseFloat(document.getElementById('itemMinStock').value) || 0 };
-          if (id) { var idx = state.catalog.findIndex(function (x) { return x.id === id; }); if (idx !== -1) state.catalog[idx] = data; }
-          else {
-            state.catalog.unshift(data);
-            if (itemModalFromIncome) incDraft.lines.push({ itemId: data.id, name: formatItemTitle(data), unit: data.unit, warehouseId: incDraft.warehouseId, qty: 1, price: data.purchasePrice });
-            else { var q = parseFloat(document.getElementById('itemQty').value) || 0; var wh = document.getElementById('itemWarehouse').value; if (q > 0 && wh) addBatchStock(wh, data.id, q, data.purchasePrice, 'Поч.', todayISO(), ''); }
-          }
-          itemModalFromIncome = false; saveState(); closeModal('itemModal'); render();
-        });
-
-        document.getElementById('workForm').addEventListener('submit', function (e) {
-          e.preventDefault();
-          var id = document.getElementById('workId').value;
-          var w = { id: id || uid('wrk'), name: document.getElementById('workName').value.trim(), unit: document.getElementById('workUnit').value.trim() || 'шт', price: parseFloat(document.getElementById('workPrice').value) || 0, note: document.getElementById('workNote').value.trim() };
-          if (id) { var idx = state.works.findIndex(function (x) { return x.id === id; }); if (idx !== -1) state.works[idx] = w; }
-          else state.works.unshift(w);
-          saveState(); closeModal('workModal'); render();
-        });
-
-        document.getElementById('cpForm').addEventListener('submit', function (e) {
-          e.preventDefault();
-          var id = document.getElementById('cpId').value;
-          var cp = { id: id || uid('cp'), name: document.getElementById('cpName').value.trim(), phone: document.getElementById('cpPhone').value.trim(), role: document.getElementById('cpRole').value, notes: document.getElementById('cpNotes').value.trim() };
-          if (id) { var idx = state.counterparties.findIndex(function (x) { return x.id === id; }); if (idx !== -1) state.counterparties[idx] = cp; }
-          else state.counterparties.unshift(cp);
-          saveState(); closeModal('cpModal'); render();
-        });
-
-        document.getElementById('toolForm').addEventListener('submit', function (e) {
-          e.preventDefault();
-          var id = document.getElementById('toolId').value;
-          var t = { id: id || uid('tool'), name: document.getElementById('toolName').value.trim(), serial: document.getElementById('toolSerial').value.trim(), price: parseFloat(document.getElementById('toolPrice').value) || 0, buyDate: document.getElementById('toolBuyDate').value, lifeMonths: parseInt(document.getElementById('toolLifeMonths').value, 10) || 12, expiryDate: document.getElementById('toolExpiryDate').value, note: document.getElementById('toolNote').value.trim(), writtenOff: false };
-          if (id) { var idx = state.tools.findIndex(function (x) { return x.id === id; }); if (idx !== -1) state.tools[idx] = Object.assign(state.tools[idx], t); }
-          else state.tools.unshift(t);
-          saveState(); closeModal('toolModal'); render();
-        });
-
-        document.getElementById('toolFromIncomeForm').addEventListener('submit', function (e) {
-          e.preventDefault();
-          var bid = document.getElementById('tfiBatchSelect').value;
-          var st = state.stock.find(function (s) { return s.batchId === bid; }); if (!st) return;
-          var c = getCatalogItem(st.itemId);
-          var qty = Math.min(Number(st.qty), parseFloat(document.getElementById('tfiQty').value) || 1);
-          var life = parseInt(document.getElementById('tfiLife').value, 10) || 12;
-          var note = document.getElementById('tfiNote').value.trim();
-          consumeBatch(bid, qty);
-          for (var i = 0; i < Math.max(1, Math.round(qty)); i++) {
-            state.tools.unshift({ id: uid('tool'), name: formatItemTitle(c), serial: '', price: Number(st.purchasePrice || 0), buyDate: todayISO(), lifeMonths: life, expiryDate: addMonthsISO(todayISO(), life), note: 'З приходу ' + (st.docNumber || '') + (note ? ' • ' + note : ''), writtenOff: false });
-          }
-          saveState(); closeModal('toolFromIncomeModal'); showToast('Перенесено в інструмент'); render();
-        });
+        document.getElementById('itemForm').addEventListener('submit', function (e) { e.preventDefault(); var id = document.getElementById('itemId').value; var data = { id: id || uid('item'), name: document.getElementById('itemName').value.trim(), sku: document.getElementById('itemSku').value.trim(), category: document.getElementById('itemCategory').value.trim() || 'Інше', manufacturer: document.getElementById('itemManufacturer').value.trim(), model: document.getElementById('itemModel').value.trim(), unit: document.getElementById('itemUnit').value, purchasePrice: parseFloat(document.getElementById('itemPurchasePrice').value) || 0, salePrice: parseFloat(document.getElementById('itemSalePrice').value) || 0, minStock: parseFloat(document.getElementById('itemMinStock').value) || 0 }; if (id) { var idx = state.catalog.findIndex(function (x) { return x.id === id; }); if (idx !== -1) state.catalog[idx] = data; } else { state.catalog.unshift(data); if (itemModalFromIncome) incDraft.lines.push({ itemId: data.id, name: formatItemTitle(data), unit: data.unit, warehouseId: incDraft.warehouseId, qty: 1, price: data.purchasePrice }); else { var q = parseFloat(document.getElementById('itemQty').value) || 0; var wh = document.getElementById('itemWarehouse').value; if (q > 0 && wh) addBatchStock(wh, data.id, q, data.purchasePrice, 'Поч.', todayISO(), ''); } } itemModalFromIncome = false; saveState(); closeModal('itemModal'); render(); });
+        document.getElementById('workForm').addEventListener('submit', function (e) { e.preventDefault(); var id = document.getElementById('workId').value; var w = { id: id || uid('wrk'), name: document.getElementById('workName').value.trim(), unit: document.getElementById('workUnit').value.trim() || 'шт', price: parseFloat(document.getElementById('workPrice').value) || 0, note: document.getElementById('workNote').value.trim() }; if (id) { var idx = state.works.findIndex(function (x) { return x.id === id; }); if (idx !== -1) state.works[idx] = w; } else state.works.unshift(w); saveState(); closeModal('workModal'); render(); });
+        document.getElementById('cpForm').addEventListener('submit', function (e) { e.preventDefault(); var id = document.getElementById('cpId').value; var cp = { id: id || uid('cp'), name: document.getElementById('cpName').value.trim(), phone: document.getElementById('cpPhone').value.trim(), role: document.getElementById('cpRole').value, notes: document.getElementById('cpNotes').value.trim() }; if (id) { var idx = state.counterparties.findIndex(function (x) { return x.id === id; }); if (idx !== -1) state.counterparties[idx] = cp; } else state.counterparties.unshift(cp); saveState(); closeModal('cpModal'); render(); });
+        document.getElementById('toolForm').addEventListener('submit', function (e) { e.preventDefault(); var id = document.getElementById('toolId').value; var t = { id: id || uid('tool'), name: document.getElementById('toolName').value.trim(), serial: document.getElementById('toolSerial').value.trim(), price: parseFloat(document.getElementById('toolPrice').value) || 0, buyDate: document.getElementById('toolBuyDate').value, lifeMonths: parseInt(document.getElementById('toolLifeMonths').value, 10) || 12, expiryDate: document.getElementById('toolExpiryDate').value, note: document.getElementById('toolNote').value.trim(), writtenOff: false }; if (id) { var idx = state.tools.findIndex(function (x) { return x.id === id; }); if (idx !== -1) state.tools[idx] = Object.assign(state.tools[idx], t); } else state.tools.unshift(t); saveState(); closeModal('toolModal'); render(); });
+        document.getElementById('toolFromIncomeForm').addEventListener('submit', function (e) { e.preventDefault(); var bid = document.getElementById('tfiBatchSelect').value; var st = state.stock.find(function (s) { return s.batchId === bid; }); if (!st) return; var c = getCatalogItem(st.itemId); var qty = Math.min(Number(st.qty), parseFloat(document.getElementById('tfiQty').value) || 1); var life = parseInt(document.getElementById('tfiLife').value, 10) || 12; var note = document.getElementById('tfiNote').value.trim(); consumeBatch(bid, qty); for (var i = 0; i < Math.max(1, Math.round(qty)); i++) state.tools.unshift({ id: uid('tool'), name: formatItemTitle(c), serial: '', price: Number(st.purchasePrice || 0), buyDate: todayISO(), lifeMonths: life, expiryDate: addMonthsISO(todayISO(), life), note: 'З приходу ' + (st.docNumber || '') + (note ? ' • ' + note : ''), writtenOff: false }); saveState(); closeModal('toolFromIncomeModal'); showToast('Перенесено в інструмент'); render(); });
 
         var settingsModal = document.getElementById('settingsModal');
         settingsModal.addEventListener('click', function (e) {
-          if (e.target.closest('#btnSaveExecutor')) {
-            state.executor = {
-              name: (document.getElementById('execNameInput').value || '').trim(),
-              phone: (document.getElementById('execPhoneInput').value || '').trim()
-            };
-            saveState();
-            showToast('Реквізити виконавця збережено');
-          }
+          if (e.target.closest('#btnSaveExecutor')) { state.executor = { name: (document.getElementById('execNameInput').value || '').trim(), phone: (document.getElementById('execPhoneInput').value || '').trim() }; saveState(); showToast('Реквізити збережено'); }
           if (e.target.closest('#btnAddWh')) { var n = document.getElementById('newWhInput').value.trim(); if (!n) return; state.warehouses.push({ id: uid('wh'), name: n }); saveState(); openSettingsModal(); render(); }
           if (e.target.closest('[data-del-wh]')) { var wid = e.target.closest('[data-del-wh]').getAttribute('data-del-wh'); state.warehouses = state.warehouses.filter(function (w) { return w.id !== wid; }); saveState(); openSettingsModal(); render(); }
-          if (e.target.closest('#btnDownloadJsonFile')) {
-            var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-            var url = URL.createObjectURL(blob);
-            var a = document.createElement('a');
-            a.href = url;
-            a.download = 'count-v9-backup-' + todayISO() + '.json';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-            showToast('Файл бекапу завантажено');
-          }
+          if (e.target.closest('#btnDownloadJsonFile')) { var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'count-v9-backup-' + todayISO() + '.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); showToast('Бекап завантажено'); }
           if (e.target.closest('#btnShowJsonText')) { var ta = document.getElementById('backupJsonText'); ta.value = JSON.stringify(state); ta.select(); }
           if (e.target.closest('#btnCopyJsonText')) { var s = JSON.stringify(state); var ta2 = document.getElementById('backupJsonText'); ta2.value = s; ta2.select(); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).catch(function () {}); showToast('JSON скопійовано'); }
-          if (e.target.closest('#btnImportJsonText')) {
-            try { state = normalizeState(JSON.parse(document.getElementById('backupJsonText').value.trim())); saveState(); closeModal('settingsModal'); showToast('Відновлено'); render(); }
-            catch (err) { showToast('Помилка JSON', 'error'); }
-          }
+          if (e.target.closest('#btnImportJsonText')) { try { state = normalizeState(JSON.parse(document.getElementById('backupJsonText').value.trim())); saveState(); closeModal('settingsModal'); showToast('Відновлено'); render(); } catch (err) { showToast('Помилка JSON', 'error'); } }
           if (e.target.closest('#btnWipeAll')) { askConfirm('Очистити базу?', 'Усі дані будуть видалені.', function () { state = getEmptyData(); saveState(); closeModal('settingsModal'); render(); }); }
         });
-
-        settingsModal.addEventListener('change', function (e) {
-          if (e.target && e.target.id === 'importJsonFileInput' && e.target.files && e.target.files[0]) {
-            var reader = new FileReader();
-            reader.onload = function (ev) {
-              try {
-                state = normalizeState(JSON.parse(String(ev.target.result || '')));
-                saveState(); closeModal('settingsModal'); showToast('Бекап відновлено з файлу'); render();
-              } catch (err) { showToast('Помилка у файлі JSON', 'error'); }
-            };
-            reader.readAsText(e.target.files[0]);
-          }
-        });
+        settingsModal.addEventListener('change', function (e) { if (e.target && e.target.id === 'importJsonFileInput' && e.target.files && e.target.files[0]) { var reader = new FileReader(); reader.onload = function (ev) { try { state = normalizeState(JSON.parse(String(ev.target.result || ''))); saveState(); closeModal('settingsModal'); showToast('Бекап відновлено'); render(); } catch (err) { showToast('Помилка JSON', 'error'); } }; reader.readAsText(e.target.files[0]); } });
       }
 
       document.addEventListener('DOMContentLoaded', function () { state = loadState(); bindEvents(); render(); });
