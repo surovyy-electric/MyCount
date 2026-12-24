@@ -47,7 +47,9 @@
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
     .card-title { font-size: 14px; font-weight: 700; margin: 0; }
     .muted { color: var(--muted); font-size: 12px; }
-    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); cursor: pointer; transition: border-color 0.15s, transform 0.12s; }
+    .kpi-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .kpi-card.active { border-color: var(--primary); background: #eff6ff; }
     .kpi-label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
     .kpi-val { font-size: 18px; font-weight: 800; margin-top: 4px; }
     .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
@@ -71,6 +73,7 @@
     .badge-ok { background: #dcfce7; color: #166534; }
     .badge-err { background: #fee2e2; color: #991b1b; }
     .badge-info { background: #dbeafe; color: #1e40af; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
     .item-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
     .picker-row { display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: #fff; cursor: pointer; }
     .picker-row.checked { border-color: var(--primary); background: #eff6ff; }
@@ -81,8 +84,9 @@
     .alert-row:last-child { border-bottom: none; padding-bottom: 0; }
     .line-box { display: grid; grid-template-columns: 1.4fr 145px 76px 92px 36px; gap: 6px; align-items: center; background: #f8fafc; border: 1px solid var(--border); padding: 8px; border-radius: 10px; }
     @media (max-width: 640px) { .line-box { grid-template-columns: 1fr 1fr; } }
-    .segmented { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: #e2e8f0; padding: 4px; border-radius: 12px; }
-    @media (max-width: 640px) { .segmented { grid-template-columns: repeat(2, 1fr); } }
+    .segmented { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; background: #e2e8f0; padding: 4px; border-radius: 12px; }
+    @media (max-width: 720px) { .segmented { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 460px) { .segmented { grid-template-columns: repeat(2, 1fr); } }
     .seg-btn { border: none; background: transparent; padding: 8px 6px; border-radius: 9px; font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; }
     .seg-btn.active { background: #fff; color: #0f172a; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 14px; overflow-y: auto; }
@@ -192,12 +196,12 @@
         <div class="brand-icon">C</div>
         <div>
           <h1 id="headerTitle" class="brand-title">Count v9</h1>
-          <p class="brand-sub">Партії • Списання • Роботи + Матеріали PDF • Історія</p>
+          <p class="brand-sub">Партії • Списання • Пальне • Роботи PDF • Історія</p>
         </div>
       </div>
       <div class="header-actions">
-        <button type="button" id="btnHeaderAlerts" class="icon-btn">🔔 <span id="headerBadge" class="badge-count hidden">0</span></button>
-        <button type="button" id="btnHeaderSettings" class="icon-btn">⚙️</button>
+        <button type="button" id="btnHeaderAlerts" class="icon-btn" title="Сповіщення">🔔 <span id="headerBadge" class="badge-count hidden">0</span></button>
+        <button type="button" id="btnHeaderSettings" class="icon-btn" title="Налаштування">⚙️</button>
       </div>
     </header>
 
@@ -218,6 +222,14 @@
       <button type="button" class="nav-btn" data-tab="operations"><span class="ico">⇄</span><span>Операції</span></button>
       <button type="button" class="nav-btn" data-tab="tools"><span class="ico">🛠️</span><span>Інструмент</span></button>
     </nav>
+  </div>
+
+  <!-- MODAL: Alerts / Notifications -->
+  <div id="alertsModal" class="modal-backdrop hidden no-print">
+    <div class="modal wide">
+      <div class="modal-head"><span>🔔 Сповіщення</span><button type="button" class="close-btn" data-close="alertsModal">&times;</button></div>
+      <div id="alertsModalBody" class="modal-body stack"></div>
+    </div>
   </div>
 
   <!-- MODAL: Multi-select Picker -->
@@ -404,12 +416,15 @@
       var MIN_DOC_DATE = '2026-01-01';
       var state = null;
       var currentTab = 'dashboard';
+      var whSubTab = 'batches';
       var whFilter = 'all', whSearch = '';
       var catFilter = 'all', catSearch = '', catSort = 'name_asc', selectedCatItemId = null;
       var cpRoleFilter = 'all', selectedCpId = null;
       var histTypeFilter = 'all', histSearch = '', histSort = 'date_desc';
+      var finGroupFilter = 'all';
       var workSearch = '';
       var opMode = 'income';
+      var openPdfAfterSubmit = false;
       var editingDocId = null, viewingDocId = null;
       var itemModalFromIncome = false;
 
@@ -422,6 +437,7 @@
       var writeoffDraft = { warehouseId: '', docNumber: '', date: '', reason: 'Розхідники / знос', lines: [], toolIds: [] };
       var asmDraft = { warehouseId: '', docNumber: '', date: '', outputMode: 'new', outputItemId: '', outputName: '', qty: 1, salePrice: '', components: [] };
       var payDraft = { direction: 'in', docNumber: '', counterpartyId: '', docId: '', objectName: '', amount: '', method: 'Готівка', date: '', note: '' };
+      var fuelDraft = { docNumber: '', date: '', vehicle: '', odometer: '', liters: '', amount: '', note: '' };
 
       var confirmAction = null, toastTimer = null;
 
@@ -519,6 +535,7 @@
       function getWhName(id) { var w = state.warehouses.find(function (x) { return x.id === id; }); return w ? w.name : '—'; }
       function getCatalogItem(id) { return state.catalog.find(function (x) { return x.id === id; }) || null; }
       function getCounterparty(id) { return state.counterparties.find(function (x) { return x.id === id; }) || null; }
+      function getCounterpartyName(id) { var cp = getCounterparty(id); return cp ? cp.name : ''; }
       function getWork(id) { return state.works.find(function (x) { return x.id === id; }) || null; }
       function getTotalStockQty(itemId) { return Number(state.stock.filter(function (s) { return s.itemId === itemId; }).reduce(function (a, b) { return a + Number(b.qty || 0); }, 0).toFixed(2)); }
       function getDaysLeft(dStr) { var t = new Date(); t.setHours(0, 0, 0, 0); var x = new Date(dStr); x.setHours(0, 0, 0, 0); return Math.ceil((x - t) / 86400000); }
@@ -548,6 +565,27 @@
         if (!writeoffDraft.warehouseId) writeoffDraft.warehouseId = defWh; if (!writeoffDraft.date || writeoffDraft.date < MIN_DOC_DATE) writeoffDraft.date = now; if (!writeoffDraft.docNumber) writeoffDraft.docNumber = nextDocNum('СП');
         if (!asmDraft.warehouseId) asmDraft.warehouseId = defWh; if (!asmDraft.date || asmDraft.date < MIN_DOC_DATE) asmDraft.date = now; if (!asmDraft.docNumber) asmDraft.docNumber = nextDocNum('ЗБ');
         if (!payDraft.date || payDraft.date < MIN_DOC_DATE) payDraft.date = now; if (!payDraft.docNumber) payDraft.docNumber = nextDocNum('ОП');
+        if (!fuelDraft.date || fuelDraft.date < MIN_DOC_DATE) fuelDraft.date = now; if (!fuelDraft.docNumber) fuelDraft.docNumber = nextDocNum('ПЛ');
+      }
+
+      function openAlertsModal() {
+        var low = getLowStockItems();
+        var exp = getExpiringTools();
+        var html = '';
+        html += '<div class="card stack"><div class="row-between"><h3 class="card-title">📦 Низькі залишки (' + low.length + ')</h3><button type="button" class="btn btn-outline-primary btn-sm" id="btnAlertsGoWh">До складу</button></div>' +
+          (low.length ? low.map(function (e) {
+            return '<div class="alert-row"><div><strong>' + esc(formatItemTitle(e.item)) + '</strong><div class="muted">Залишок: ' + e.totalQty + ' ' + esc(e.item.unit) + ' (мін. ' + e.item.minStock + ')</div></div><span class="badge badge-warn">Мало</span></div>';
+          }).join('') : '<div class="muted">Критичних залишків немає.</div>') + '</div>';
+
+        html += '<div class="card stack"><div class="row-between"><h3 class="card-title">🛠️ Інструмент — термін дії (' + exp.length + ')</h3><button type="button" class="btn btn-outline-primary btn-sm" id="btnAlertsGoTools">До інструменту</button></div>' +
+          (exp.length ? exp.map(function (t) {
+            var days = getDaysLeft(t.expiryDate);
+            var st = days < 0 ? '<span class="badge badge-err">Прострочено</span>' : '<span class="badge badge-warn">' + days + ' дн.</span>';
+            return '<div class="alert-row"><div><strong>' + esc(t.name) + '</strong><div class="muted">До ' + esc(t.expiryDate) + '</div></div>' + st + '</div>';
+          }).join('') : '<div class="muted">Усі інструменти в нормі.</div>') + '</div>';
+
+        document.getElementById('alertsModalBody').innerHTML = html;
+        openModal('alertsModal');
       }
 
       function addBatchStock(whId, itemId, qty, purchasePrice, docNumber, date, docId) {
@@ -600,7 +638,7 @@
             var cat = getCatalogItem(l.itemId); if (cat) cat.purchasePrice = Number(l.price);
             addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.price, doc.docNumber, doc.date, doc.id);
           });
-          state.transactions.unshift({ id: uid('tx'), type: 'expense', source: 'income_doc', docId: doc.id, date: doc.date, amount: Number(doc.total || 0), category: 'Закупка матеріалів', counterpartyId: doc.counterpartyId || '', objectName: doc.objectName || 'Прихід', note: 'Прихід ' + doc.docNumber });
+          state.transactions.unshift({ id: uid('tx'), type: 'expense', source: 'income_doc', docId: doc.id, date: doc.date, amount: Number(doc.total || 0), category: 'Закупка матеріалів', counterpartyId: doc.counterpartyId || '', objectName: doc.objectName || 'Прихідний ордер', note: 'Прихід ' + doc.docNumber });
         } else if (doc.type === 'expense') {
           (doc.lines || []).forEach(function (l) {
             if (l.batchId && state.stock.some(function (s) { return s.batchId === l.batchId; })) consumeBatch(l.batchId, l.qty);
@@ -622,6 +660,9 @@
         } else if (doc.type === 'payment') {
           var isIn = doc.direction === 'in';
           state.transactions.unshift({ id: uid('tx'), type: isIn ? 'income' : 'expense', source: 'payment_doc', docId: doc.id, date: doc.date, amount: Number(doc.total || 0), category: isIn ? 'Оплата від замовника' : 'Оплата постачальнику', counterpartyId: doc.counterpartyId || '', objectName: doc.objectName || '', note: (doc.method ? doc.method + ' • ' : '') + (doc.note || doc.docNumber) });
+        } else if (doc.type === 'fuel') {
+          var fNote = (doc.vehicle ? doc.vehicle + ' • ' : '') + (doc.odometer ? doc.odometer + ' км' : '') + (doc.liters ? ' • ' + doc.liters + ' л' : '') + (doc.note ? ' • ' + doc.note : '');
+          state.transactions.unshift({ id: uid('tx'), type: 'expense', source: 'fuel_doc', docId: doc.id, date: doc.date, amount: Number(doc.total || 0), category: 'Пальне', counterpartyId: '', objectName: doc.vehicle || 'Пальне', note: fNote || ('Пальне ' + doc.docNumber) });
         }
       }
 
@@ -642,6 +683,8 @@
           asmDraft = { warehouseId: doc.warehouseId || '', docNumber: doc.docNumber, date: normalizeDocDate(doc.date), outputMode: 'new', outputItemId: doc.outputItemId || '', outputName: doc.outputName || doc.objectName || '', qty: doc.outputQty || 1, salePrice: '', components: (doc.lines || []).map(function (l) { return Object.assign({}, l); }) };
         } else if (doc.type === 'payment') {
           payDraft = { direction: doc.direction || 'in', docNumber: doc.docNumber, counterpartyId: doc.counterpartyId || '', docId: doc.id, objectName: doc.objectName || '', amount: doc.total || '', method: doc.method || 'Готівка', date: normalizeDocDate(doc.date), note: doc.note || '' };
+        } else if (doc.type === 'fuel') {
+          fuelDraft = { docNumber: doc.docNumber, date: normalizeDocDate(doc.date), vehicle: doc.vehicle || '', odometer: doc.odometer || '', liters: doc.liters || '', amount: doc.total || '', note: doc.note || '' };
         }
         closeModal('docViewModal');
         navigate('operations');
@@ -791,9 +834,16 @@
       }
 
       function getFinanceStats() {
-        var inc = 0, exp = 0;
-        state.transactions.forEach(function (t) { if (t.type === 'income') inc += Number(t.amount || 0); else exp += Number(t.amount || 0); });
-        return { income: inc, expense: exp, net: inc - exp, ratio: inc > 0 ? Math.round((exp / inc) * 100) : (exp > 0 ? 100 : 0) };
+        var inc = 0, exp = 0, fuel = 0;
+        state.transactions.forEach(function (t) {
+          var amt = Number(t.amount || 0);
+          if (t.type === 'income') inc += amt;
+          else {
+            exp += amt;
+            if (t.source === 'fuel_doc' || t.category === 'Пальне') fuel += amt;
+          }
+        });
+        return { income: inc, expense: exp, fuel: fuel, net: inc - exp, ratio: inc > 0 ? Math.round((exp / inc) * 100) : (exp > 0 ? 100 : 0) };
       }
 
       function render() {
@@ -814,23 +864,82 @@
       function renderDashboard() {
         var cost = state.stock.reduce(function (s, st) { return s + Number(st.qty || 0) * Number(st.purchasePrice || 0); }, 0);
         var fin = getFinanceStats();
+
+        var filteredTx = [];
+        var listTitle = '';
+        if (finGroupFilter === 'stock') {
+          listTitle = 'Залишки по партіях';
+        } else if (finGroupFilter === 'income') {
+          listTitle = 'Операції: Доходи';
+          filteredTx = state.transactions.filter(function (t) { return t.type === 'income'; });
+        } else if (finGroupFilter === 'expense') {
+          listTitle = 'Операції: Витрати';
+          filteredTx = state.transactions.filter(function (t) { return t.type === 'expense'; });
+        } else if (finGroupFilter === 'fuel') {
+          listTitle = 'Операції: Пальне';
+          filteredTx = state.transactions.filter(function (t) { return t.source === 'fuel_doc' || t.category === 'Пальне'; });
+        } else if (finGroupFilter === 'balance') {
+          listTitle = 'Операції: Баланс (всі обороти)';
+          filteredTx = state.transactions.slice();
+        }
+
+        var drillHtml = '';
+        if (finGroupFilter !== 'all') {
+          var bodyRows = '';
+          if (finGroupFilter === 'stock') {
+            bodyRows = state.stock.length ? state.stock.map(function (s) {
+              var c = getCatalogItem(s.itemId);
+              return '<div class="alert-row"><div><strong>' + esc(formatItemTitle(c)) + '</strong><div class="muted">' + esc(getWhName(s.warehouseId)) + ' • ' + s.qty + ' ' + esc(c ? c.unit : '') + '</div></div><strong>' + fmtMoney(Number(s.qty || 0) * Number(s.purchasePrice || 0)) + '</strong></div>';
+            }).join('') : '<div class="muted">Залишків немає.</div>';
+          } else {
+            bodyRows = filteredTx.length ? filteredTx.map(function (t) {
+              var cpName = getCounterpartyName(t.counterpartyId);
+              return '<div class="alert-row"><div><span class="badge ' + (t.type === 'income' ? 'badge-ok' : 'badge-err') + '">' + (t.type === 'income' ? 'Дохід' : 'Витрата') + '</span> <strong>' + esc(t.category) + '</strong> <span class="muted">' + esc(t.date) + (cpName ? ' • ' + esc(cpName) : '') + '</span><div class="muted">' + esc(t.note || t.objectName || '') + '</div></div><div class="row"><strong>' + fmtMoney(t.amount) + '</strong>' + (t.docId ? '<button type="button" class="btn btn-light btn-sm" data-view-doc="' + esc(t.docId) + '">Док</button>' : '') + '</div></div>';
+            }).join('') : '<div class="muted">Операцій у цій групі немає.</div>';
+          }
+          drillHtml = '<div class="card stack" style="border-color:#93c5fd;"><div class="row-between"><h3 class="card-title">' + esc(listTitle) + '</h3><button type="button" class="btn btn-light btn-sm" id="btnClearDashFilter">Закрити</button></div>' + bodyRows + '</div>';
+        }
+
         return '<div class="stack">' +
           '<div class="grid-4">' +
             '<button type="button" class="btn btn-success" data-goto-op="income">➕ Прихід</button>' +
             '<button type="button" class="btn btn-danger" data-goto-op="expense">📄 Розхід / Акт</button>' +
-            '<button type="button" class="btn btn-warning" data-goto-op="writeoff">🧯 Списання</button>' +
+            '<button type="button" class="btn btn-warning" data-goto-op="fuel">⛽ Пальне</button>' +
             '<button type="button" class="btn btn-dark" data-goto-op="payment">💳 Оплата</button>' +
           '</div>' +
           '<div class="grid-2">' +
-            '<div class="kpi-card"><div class="kpi-label">Залишки (по партіях)</div><div class="kpi-val" style="color:#1d4ed8;">' + fmtMoney(cost) + '</div><div class="kpi-sub">Партій: ' + state.stock.length + ' • Робіт: ' + state.works.length + '</div></div>' +
-            '<div class="kpi-card"><div class="kpi-label">Доходи</div><div class="kpi-val" style="color:#15803d;">' + fmtMoney(fin.income) + '</div><div class="kpi-sub">Документів: ' + state.documents.length + '</div></div>' +
-            '<div class="kpi-card"><div class="kpi-label">Витрати</div><div class="kpi-val" style="color:#dc2626;">' + fmtMoney(fin.expense) + '</div><div class="kpi-sub">Співвідношення: ' + fin.ratio + '%</div></div>' +
-            '<div class="kpi-card"><div class="kpi-label">Баланс</div><div class="kpi-val" style="color:' + (fin.net >= 0 ? '#15803d' : '#dc2626') + ';">' + fmtMoney(fin.net) + '</div><div class="kpi-sub">Інструментів: ' + state.tools.length + '</div></div>' +
+            '<div class="kpi-card ' + (finGroupFilter === 'stock' ? 'active' : '') + '" data-dash-group="stock"><div class="kpi-label">📦 Залишки (по партіях)</div><div class="kpi-val" style="color:#1d4ed8;">' + fmtMoney(cost) + '</div><div class="kpi-sub">Натисни для перегляду • Партій: ' + state.stock.length + '</div></div>' +
+            '<div class="kpi-card ' + (finGroupFilter === 'income' ? 'active' : '') + '" data-dash-group="income"><div class="kpi-label">📈 Доходи</div><div class="kpi-val" style="color:#15803d;">' + fmtMoney(fin.income) + '</div><div class="kpi-sub">Натисни для списку доходів</div></div>' +
+            '<div class="kpi-card ' + (finGroupFilter === 'expense' ? 'active' : '') + '" data-dash-group="expense"><div class="kpi-label">📉 Витрати</div><div class="kpi-val" style="color:#dc2626;">' + fmtMoney(fin.expense) + '</div><div class="kpi-sub">Натисни для списку витрат • ' + fin.ratio + '%</div></div>' +
+            '<div class="kpi-card ' + (finGroupFilter === 'fuel' ? 'active' : '') + '" data-dash-group="fuel"><div class="kpi-label">⛽ Пальне</div><div class="kpi-val" style="color:#b45309;">' + fmtMoney(fin.fuel) + '</div><div class="kpi-sub">Натисни для витрат на пальне</div></div>' +
           '</div>' +
+          '<div class="kpi-card ' + (finGroupFilter === 'balance' ? 'active' : '') + '" data-dash-group="balance"><div class="row-between"><div class="kpi-label">⚖️ Баланс</div><strong class="kpi-val" style="margin:0; color:' + (fin.net >= 0 ? '#15803d' : '#dc2626') + ';">' + fmtMoney(fin.net) + '</strong></div><div class="kpi-sub">Натисни для всіх оборотів • Документів: ' + state.documents.length + '</div></div>' +
+          drillHtml +
         '</div>';
       }
 
       function renderWarehouse() {
+        var subTabs = '<div class="chip-row">' +
+          '<button type="button" class="chip ' + (whSubTab === 'batches' ? 'active' : '') + '" data-wh-sub="batches">📦 Партії на складі</button>' +
+          '<button type="button" class="chip ' + (whSubTab === 'categories' ? 'active' : '') + '" data-wh-sub="categories">🏷️ Категорії</button>' +
+        '</div>';
+
+        if (whSubTab === 'categories') {
+          var map = {};
+          state.catalog.forEach(function (c) {
+            var k = (c.category || 'Інше').trim() || 'Інше';
+            map[k] = (map[k] || 0) + 1;
+          });
+          var keys = Object.keys(map).sort(function (a, b) { return a.localeCompare(b, 'uk'); });
+          var rows = keys.length ? keys.map(function (catName) {
+            return '<div class="item-card" style="cursor:default;">' +
+              '<div class="row-between"><div><strong>' + esc(catName) + '</strong> <span class="badge badge-info">' + map[catName] + ' поз.</span></div>' +
+              '<div class="row"><input type="text" data-cat-rename-input="' + esc(catName) + '" value="' + esc(catName) + '" style="width:190px;"><button type="button" class="btn btn-primary btn-sm" data-cat-rename-btn="' + esc(catName) + '">Зберегти</button>' + (catName !== 'Інше' ? '<button type="button" class="btn btn-light btn-sm" data-cat-del-btn="' + esc(catName) + '">🗑️</button>' : '') + '</div></div>' +
+            '</div>';
+          }).join('') : '<div class="card muted">Категорій ще немає.</div>';
+          return '<div class="stack">' + subTabs + '<div class="row"><input type="text" id="newCatInput" placeholder="Нова категорія"><button type="button" class="btn btn-success" id="btnAddCat">+ Додати категорію</button></div>' + rows + '</div>';
+        }
+
         var q = whSearch.trim().toLowerCase();
         var list = state.stock.filter(function (s) {
           if (whFilter !== 'all' && s.warehouseId !== whFilter) return false;
@@ -847,7 +956,7 @@
             '<div style="text-align:right;"><strong>' + s.qty + ' ' + esc(c.unit) + '</strong><div class="muted">Вхід: ' + fmtMoney(s.purchasePrice) + '</div></div></div>' +
           '</div>';
         }).join('');
-        return '<div class="stack"><div class="row"><input type="text" id="whSearchInput" value="' + esc(whSearch) + '" placeholder="Пошук партії, виробника, моделі або приходу..."><button type="button" class="btn btn-warning" data-goto-op="writeoff">🧯 Списання</button></div><div class="chip-row">' + chips + '</div><div class="stack">' + cards + '</div></div>';
+        return '<div class="stack">' + subTabs + '<div class="row"><input type="text" id="whSearchInput" value="' + esc(whSearch) + '" placeholder="Пошук партії, виробника, моделі або приходу..."><button type="button" class="btn btn-warning" data-goto-op="writeoff">🧯 Списання</button></div><div class="chip-row">' + chips + '</div><div class="stack">' + cards + '</div></div>';
       }
 
       function renderCatalog() {
@@ -873,7 +982,10 @@
             historyPanel = '<div class="card stack" style="border-color:#93c5fd;">' +
               '<div class="row-between"><h3 class="card-title">Історія товару: ' + esc(formatItemTitle(selItem)) + '</h3><button type="button" class="btn btn-light btn-sm" id="btnCloseCatHist">Закрити</button></div>' +
               '<div class="muted">Партії на складі: ' + (batches.length ? batches.map(function (b) { return esc(getWhName(b.warehouseId)) + ' (' + esc(b.docNumber || '—') + ': ' + b.qty + ' ' + esc(selItem.unit) + ' по ' + fmtMoney(b.purchasePrice) + ')'; }).join('; ') : 'немає') + '</div>' +
-              (docs.length ? docs.map(function (d) { return '<div class="alert-row"><div><strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + ' • ' + esc(d.type) + '</span></div><button type="button" class="btn btn-light btn-sm" data-view-doc="' + esc(d.id) + '">Переглянути</button></div>'; }).join('') : '<div class="muted">Документів ще немає</div>') +
+              (docs.length ? docs.map(function (d) {
+                var cpName = getCounterpartyName(d.counterpartyId);
+                return '<div class="alert-row"><div><strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + ' • ' + esc(d.type) + (cpName ? ' • Контрагент: ' + esc(cpName) : '') + '</span></div><button type="button" class="btn btn-light btn-sm" data-view-doc="' + esc(d.id) + '">Переглянути</button></div>';
+              }).join('') : '<div class="muted">Документів ще немає</div>') +
             '</div>';
           }
         }
@@ -902,13 +1014,15 @@
           '<button type="button" class="seg-btn ' + (opMode === 'writeoff' ? 'active' : '') + '" data-op-mode="writeoff">🧯 Списання</button>' +
           '<button type="button" class="seg-btn ' + (opMode === 'assembly' ? 'active' : '') + '" data-op-mode="assembly">🧩 Комплект</button>' +
           '<button type="button" class="seg-btn ' + (opMode === 'payment' ? 'active' : '') + '" data-op-mode="payment">💳 Оплата</button>' +
+          '<button type="button" class="seg-btn ' + (opMode === 'fuel' ? 'active' : '') + '" data-op-mode="fuel">⛽ Пальне</button>' +
         '</div>';
         var banner = editingDocId ? '<div class="banner-edit"><span>✏️ Редагування документа</span><button type="button" class="btn btn-light btn-sm" id="btnCancelEditDoc">Скасувати</button></div>' : '';
         if (opMode === 'income') return '<div class="stack">' + seg + banner + renderIncomeForm() + '</div>';
         if (opMode === 'expense') return '<div class="stack">' + seg + banner + renderExpenseForm() + '</div>';
         if (opMode === 'writeoff') return '<div class="stack">' + seg + banner + renderWriteoffForm() + '</div>';
         if (opMode === 'assembly') return '<div class="stack">' + seg + banner + renderAssemblyForm() + '</div>';
-        return '<div class="stack">' + seg + banner + renderPaymentForm() + '</div>';
+        if (opMode === 'payment') return '<div class="stack">' + seg + banner + renderPaymentForm() + '</div>';
+        return '<div class="stack">' + seg + banner + renderFuelForm() + '</div>';
       }
 
       function renderIncomeForm() {
@@ -926,7 +1040,10 @@
             return '<div class="line-box"><div><strong>' + esc(formatItemTitle(l.itemId, l.name)) + '</strong></div><select data-inc-wh="' + i + '">' + whOptions(l.warehouseId || incDraft.warehouseId, true) + '</select><input type="number" step="0.01" value="' + l.qty + '" data-inc-qty="' + i + '"><input type="number" step="0.01" value="' + l.price + '" data-inc-price="' + i + '"><button type="button" class="btn btn-light btn-sm" data-inc-del="' + i + '">✕</button></div>';
           }).join('') +
           '<div class="row-between" style="font-weight:800;"><span>Разом:</span><span>' + fmtMoney(total) + '</span></div>' +
-          '<button type="submit" class="btn btn-success btn-block">' + (editingDocId ? 'Зберегти зміни прихідного ордера' : 'Провести та відкрити PDF ордер') + '</button>' +
+          '<div class="grid-2">' +
+            '<button type="submit" data-submit-pdf="0" class="btn btn-success">' + (editingDocId ? 'Зберегти' : 'Зберегти') + '</button>' +
+            '<button type="submit" data-submit-pdf="1" class="btn btn-dark">📄 Відкрити PDF</button>' +
+          '</div>' +
         '</form>';
       }
 
@@ -954,7 +1071,10 @@
           }).join('') +
           '<label class="row" style="font-size:13px;"><input type="checkbox" id="expPayNow" ' + (expDraft.payNow ? 'checked' : '') + ' style="width:auto;"> Зафіксувати оплату (дохід)</label>' +
           '<div class="card" style="background:#fef2f2; font-weight:700;">Матеріали: ' + fmtMoney(matTotal) + ' • Роботи: ' + fmtMoney(workTotal) + ' • Разом: ' + fmtMoney(matTotal + workTotal) + '</div>' +
-          '<button type="submit" class="btn btn-danger btn-block">' + (editingDocId ? 'Зберегти та відкрити PDF Акт' : 'Провести та відкрити PDF Акт') + '</button>' +
+          '<div class="grid-2">' +
+            '<button type="submit" data-submit-pdf="0" class="btn btn-danger">Зберегти</button>' +
+            '<button type="submit" data-submit-pdf="1" class="btn btn-dark">📄 Відкрити PDF</button>' +
+          '</div>' +
         '</form>';
       }
 
@@ -976,16 +1096,34 @@
             var chk = writeoffDraft.toolIds.indexOf(t.id) !== -1 ? 'checked' : '';
             return '<label class="row" style="font-size:13px;"><input type="checkbox" data-wo-tool="' + esc(t.id) + '" ' + chk + ' style="width:auto;"> ' + esc(t.name) + ' (' + fmtMoney(t.price) + ')</label>';
           }).join('') + '</div></div>' : '') +
-          '<button type="submit" class="btn btn-warning btn-block">' + (editingDocId ? 'Зберегти зміни списання' : 'Провести списання') + '</button>' +
+          '<button type="submit" class="btn btn-warning btn-block">' + (editingDocId ? 'Зберегти' : 'Зберегти') + '</button>' +
         '</form>';
       }
 
       function renderAssemblyForm() {
-        return '<form id="assemblyForm" class="card stack"><h2 class="card-title" style="color:#4f46e5;">Комплектація</h2><div class="grid-3"><div><label class="field-label">Номер</label><input type="text" id="asmDocNum" value="' + esc(asmDraft.docNumber) + '"></div><div><label class="field-label">Склад</label><select id="asmWarehouse">' + whOptions(asmDraft.warehouseId, true) + '</select></div><div><label class="field-label">Дата (від 01.01.2026)</label><input type="date" id="asmDate" min="' + MIN_DOC_DATE + '" value="' + esc(asmDraft.date) + '"></div></div><div><label class="field-label">Назва комплекту *</label><input type="text" id="asmOutputName" value="' + esc(asmDraft.outputName) + '" required></div><button type="button" class="btn btn-indigo" data-open-picker="asm_catalog">📚 Обрати комплектуючі (мульти-вибір)</button>' + asmDraft.components.map(function (c, i) { return '<div class="line-box"><div><strong>' + esc(formatItemTitle(c.itemId, c.name)) + '</strong></div><span></span><input type="number" step="0.01" value="' + c.qty + '" data-asm-qty="' + i + '"><span></span><button type="button" class="btn btn-light btn-sm" data-asm-del="' + i + '">✕</button></div>'; }).join('') + '<button type="submit" class="btn btn-indigo btn-block">' + (editingDocId ? 'Зберегти зміни комплектації' : 'Провести комплектацію') + '</button></form>';
+        return '<form id="assemblyForm" class="card stack"><h2 class="card-title" style="color:#4f46e5;">Комплектація</h2><div class="grid-3"><div><label class="field-label">Номер</label><input type="text" id="asmDocNum" value="' + esc(asmDraft.docNumber) + '"></div><div><label class="field-label">Склад</label><select id="asmWarehouse">' + whOptions(asmDraft.warehouseId, true) + '</select></div><div><label class="field-label">Дата (від 01.01.2026)</label><input type="date" id="asmDate" min="' + MIN_DOC_DATE + '" value="' + esc(asmDraft.date) + '"></div></div><div><label class="field-label">Назва комплекту *</label><input type="text" id="asmOutputName" value="' + esc(asmDraft.outputName) + '" required></div><button type="button" class="btn btn-indigo" data-open-picker="asm_catalog">📚 Обрати комплектуючі (мульти-вибір)</button>' + asmDraft.components.map(function (c, i) { return '<div class="line-box"><div><strong>' + esc(formatItemTitle(c.itemId, c.name)) + '</strong></div><span></span><input type="number" step="0.01" value="' + c.qty + '" data-asm-qty="' + i + '"><span></span><button type="button" class="btn btn-light btn-sm" data-asm-del="' + i + '">✕</button></div>'; }).join('') + '<button type="submit" class="btn btn-indigo btn-block">Зберегти</button></form>';
       }
 
       function renderPaymentForm() {
-        return '<form id="paymentForm" class="card stack"><h2 class="card-title">Оплата</h2><div class="grid-3"><div><label class="field-label">Напрямок</label><select id="payDir"><option value="in"' + (payDraft.direction === 'in' ? ' selected' : '') + '>Вхідна (+)</option><option value="out"' + (payDraft.direction === 'out' ? ' selected' : '') + '>Вихідна (-)</option></select></div><div><label class="field-label">Сума *</label><input type="number" id="payAmount" step="0.01" value="' + esc(payDraft.amount) + '" required></div><div><label class="field-label">Дата (від 01.01.2026) *</label><input type="date" id="payDate" min="' + MIN_DOC_DATE + '" value="' + esc(payDraft.date) + '" required></div></div><div><label class="field-label">Контрагент</label><select id="payCounterparty">' + cpOptions(payDraft.counterpartyId, true) + '</select></div><div><label class="field-label">Об’єкт</label><input type="text" id="payObject" value="' + esc(payDraft.objectName) + '"></div><button type="submit" class="btn btn-dark btn-block">' + (editingDocId ? 'Зберегти зміни оплати' : 'Зафіксувати оплату') + '</button></form>';
+        return '<form id="paymentForm" class="card stack"><h2 class="card-title">Оплата</h2><div class="grid-3"><div><label class="field-label">Напрямок</label><select id="payDir"><option value="in"' + (payDraft.direction === 'in' ? ' selected' : '') + '>Вхідна (+)</option><option value="out"' + (payDraft.direction === 'out' ? ' selected' : '') + '>Вихідна (-)</option></select></div><div><label class="field-label">Сума *</label><input type="number" id="payAmount" step="0.01" value="' + esc(payDraft.amount) + '" required></div><div><label class="field-label">Дата (від 01.01.2026) *</label><input type="date" id="payDate" min="' + MIN_DOC_DATE + '" value="' + esc(payDraft.date) + '" required></div></div><div><label class="field-label">Контрагент</label><select id="payCounterparty">' + cpOptions(payDraft.counterpartyId, true) + '</select></div><div><label class="field-label">Об’єкт</label><input type="text" id="payObject" value="' + esc(payDraft.objectName) + '"></div><button type="submit" class="btn btn-dark btn-block">Зберегти</button></form>';
+      }
+
+      function renderFuelForm() {
+        return '<form id="fuelForm" class="card stack">' +
+          '<h2 class="card-title" style="color:#b45309;">⛽ Витрати на пальне</h2>' +
+          '<div class="grid-3">' +
+            '<div><label class="field-label">Номер</label><input type="text" id="fuelDocNum" value="' + esc(fuelDraft.docNumber) + '" required></div>' +
+            '<div><label class="field-label">Дата (від 01.01.2026) *</label><input type="date" id="fuelDate" min="' + MIN_DOC_DATE + '" value="' + esc(fuelDraft.date) + '" required></div>' +
+            '<div><label class="field-label">Авто / об’єкт</label><input type="text" id="fuelVehicle" value="' + esc(fuelDraft.vehicle) + '" placeholder="Напр. Skoda Octavia"></div>' +
+          '</div>' +
+          '<div class="grid-3">' +
+            '<div><label class="field-label">Кілометраж (км) *</label><input type="number" id="fuelOdometer" step="1" min="0" value="' + esc(fuelDraft.odometer) + '" required placeholder="Напр. 367500"></div>' +
+            '<div><label class="field-label">Літри (л)</label><input type="number" id="fuelLiters" step="0.01" min="0" value="' + esc(fuelDraft.liters) + '" placeholder="Напр. 45"></div>' +
+            '<div><label class="field-label">Сума (грн) *</label><input type="number" id="fuelAmount" step="0.01" min="0.01" value="' + esc(fuelDraft.amount) + '" required></div>' +
+          '</div>' +
+          '<div><label class="field-label">Примітка</label><input type="text" id="fuelNote" value="' + esc(fuelDraft.note) + '" placeholder="АЗС, тип пального..."></div>' +
+          '<button type="submit" class="btn btn-warning btn-block">Зберегти витрату на пальне</button>' +
+        '</form>';
       }
 
       function renderWorks() {
@@ -1013,7 +1151,9 @@
           if (cp) {
             var docs = state.documents.filter(function (d) { return d.counterpartyId === cp.id; });
             detail = '<div class="card stack" style="border-color:#93c5fd;"><h3 class="card-title">Історія: ' + esc(cp.name) + '</h3>' +
-              (docs.length ? docs.map(function (d) { return '<div class="alert-row"><div><strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + ' • ' + esc(d.objectName || '') + '</span></div><div class="row"><strong>' + fmtMoney(d.total) + '</strong><button type="button" class="btn btn-light btn-sm" data-view-doc="' + esc(d.id) + '">PDF / Перегляд</button></div></div>'; }).join('') : '<div class="muted">Документів немає</div>') + '</div>';
+              (docs.length ? docs.map(function (d) {
+                return '<div class="alert-row"><div><strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + ' • Контрагент: ' + esc(cp.name) + (d.objectName ? ' • ' + esc(d.objectName) : '') + '</span></div><div class="row"><strong>' + fmtMoney(d.total) + '</strong><button type="button" class="btn btn-light btn-sm" data-view-doc="' + esc(d.id) + '">PDF / Перегляд</button></div></div>';
+              }).join('') : '<div class="muted">Документів немає</div>') + '</div>';
           }
         }
         return '<div class="stack"><div class="row-between"><h2 class="card-title">Контрагенти</h2><button type="button" class="btn btn-primary btn-sm" data-open-cp="new">+ Додати</button></div>' + detail +
@@ -1023,8 +1163,29 @@
 
       function renderFinance() {
         var fin = getFinanceStats();
-        return '<div class="stack"><div class="card"><div class="grid-3"><div><div class="muted">Доходи</div><strong style="color:#15803d;">' + fmtMoney(fin.income) + '</strong></div><div><div class="muted">Витрати</div><strong style="color:#dc2626;">' + fmtMoney(fin.expense) + '</strong></div><div><div class="muted">Баланс</div><strong>' + fmtMoney(fin.net) + '</strong></div></div></div>' +
-          state.transactions.map(function (t) { return '<div class="item-card"><div class="row-between"><div><span class="badge ' + (t.type === 'income' ? 'badge-ok' : 'badge-err') + '">' + (t.type === 'income' ? 'Дохід' : 'Витрата') + '</span> <strong>' + esc(t.category) + '</strong> <span class="muted">' + esc(t.date) + '</span></div><strong>' + fmtMoney(t.amount) + '</strong></div></div>'; }).join('') +
+        var list = state.transactions.filter(function (t) {
+          if (finGroupFilter === 'income') return t.type === 'income';
+          if (finGroupFilter === 'expense') return t.type === 'expense';
+          if (finGroupFilter === 'fuel') return t.source === 'fuel_doc' || t.category === 'Пальне';
+          return true;
+        });
+        return '<div class="stack">' +
+          '<div class="card"><div class="grid-4">' +
+            '<div><div class="muted">Доходи</div><strong style="color:#15803d;">' + fmtMoney(fin.income) + '</strong></div>' +
+            '<div><div class="muted">Витрати</div><strong style="color:#dc2626;">' + fmtMoney(fin.expense) + '</strong></div>' +
+            '<div><div class="muted">Пальне</div><strong style="color:#b45309;">' + fmtMoney(fin.fuel) + '</strong></div>' +
+            '<div><div class="muted">Баланс</div><strong>' + fmtMoney(fin.net) + '</strong></div>' +
+          '</div></div>' +
+          '<div class="chip-row">' +
+            '<button type="button" class="chip ' + (finGroupFilter === 'all' ? 'active' : '') + '" data-fin-filter="all">Всі</button>' +
+            '<button type="button" class="chip ' + (finGroupFilter === 'income' ? 'active' : '') + '" data-fin-filter="income">Доходи</button>' +
+            '<button type="button" class="chip ' + (finGroupFilter === 'expense' ? 'active' : '') + '" data-fin-filter="expense">Витрати</button>' +
+            '<button type="button" class="chip ' + (finGroupFilter === 'fuel' ? 'active' : '') + '" data-fin-filter="fuel">Пальне</button>' +
+          '</div>' +
+          list.map(function (t) {
+            var cpName = getCounterpartyName(t.counterpartyId);
+            return '<div class="item-card"><div class="row-between"><div><span class="badge ' + (t.type === 'income' ? 'badge-ok' : 'badge-err') + '">' + (t.type === 'income' ? 'Дохід' : 'Витрата') + '</span> <strong>' + esc(t.category) + '</strong> <span class="muted">' + esc(t.date) + (cpName ? ' • ' + esc(cpName) : '') + '</span><div class="muted">' + esc(t.note || '') + '</div></div><strong>' + fmtMoney(t.amount) + '</strong></div></div>';
+          }).join('') +
         '</div>';
       }
 
@@ -1032,7 +1193,9 @@
         var q = histSearch.trim().toLowerCase();
         var list = state.documents.filter(function (d) {
           if (histTypeFilter !== 'all' && d.type !== histTypeFilter) return false;
-          return !q || (d.docNumber || '').toLowerCase().indexOf(q) !== -1 || (d.objectName || '').toLowerCase().indexOf(q) !== -1;
+          var cpName = getCounterpartyName(d.counterpartyId);
+          var hay = ((d.docNumber || '') + ' ' + (d.objectName || '') + ' ' + cpName).toLowerCase();
+          return !q || hay.indexOf(q) !== -1;
         });
         list.sort(function (a, b) {
           if (histSort === 'date_desc') return String(b.date || '').localeCompare(String(a.date || ''));
@@ -1041,9 +1204,16 @@
           return String(b.docNumber || '').localeCompare(String(a.docNumber || ''), 'uk');
         });
         return '<div class="stack">' +
-          '<div class="row"><input type="text" id="histSearchInput" value="' + esc(histSearch) + '" placeholder="Пошук документа..."><select id="histSortSelect" style="width:auto;"><option value="date_desc"' + (histSort === 'date_desc' ? ' selected' : '') + '>Дата ↓</option><option value="date_asc"' + (histSort === 'date_asc' ? ' selected' : '') + '>Дата ↑</option><option value="name_asc"' + (histSort === 'name_asc' ? ' selected' : '') + '>А–Я</option></select></div>' +
-          '<div class="chip-row">' + ['all', 'income', 'expense', 'writeoff', 'assembly', 'payment'].map(function (t) { return '<button type="button" class="chip ' + (histTypeFilter === t ? 'active' : '') + '" data-hist-filter="' + t + '">' + t + '</button>'; }).join('') + '</div>' +
-          list.map(function (d) { return '<div class="item-card"><div class="row-between"><div><span class="badge badge-info">' + esc(d.type) + '</span> <strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + '</span></div><strong>' + fmtMoney(d.total) + '</strong></div><div class="row"><button type="button" class="btn btn-dark btn-sm" data-view-doc="' + esc(d.id) + '">Переглянути</button><button type="button" class="btn btn-outline-primary btn-sm" data-edit-doc="' + esc(d.id) + '">✏️ Редагувати</button><button type="button" class="btn btn-light btn-sm" data-del-doc="' + esc(d.id) + '">🗑️</button></div></div>'; }).join('') +
+          '<div class="row"><input type="text" id="histSearchInput" value="' + esc(histSearch) + '" placeholder="Пошук документа або контрагента..."><select id="histSortSelect" style="width:auto;"><option value="date_desc"' + (histSort === 'date_desc' ? ' selected' : '') + '>Дата ↓</option><option value="date_asc"' + (histSort === 'date_asc' ? ' selected' : '') + '>Дата ↑</option><option value="name_asc"' + (histSort === 'name_asc' ? ' selected' : '') + '>А–Я</option></select></div>' +
+          '<div class="chip-row">' + ['all', 'income', 'expense', 'writeoff', 'assembly', 'payment', 'fuel'].map(function (t) { return '<button type="button" class="chip ' + (histTypeFilter === t ? 'active' : '') + '" data-hist-filter="' + t + '">' + t + '</button>'; }).join('') + '</div>' +
+          list.map(function (d) {
+            var cpName = getCounterpartyName(d.counterpartyId);
+            return '<div class="item-card">' +
+              '<div class="row-between"><div><span class="badge badge-info">' + esc(d.type) + '</span> <strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + '</span></div><strong>' + fmtMoney(d.total) + '</strong></div>' +
+              '<div class="muted">Контрагент: <strong>' + esc(cpName || '—') + '</strong>' + (d.objectName ? ' • ' + esc(d.objectName) : '') + (d.odometer ? ' • ' + esc(d.odometer) + ' км' : '') + '</div>' +
+              '<div class="row"><button type="button" class="btn btn-dark btn-sm" data-view-doc="' + esc(d.id) + '">Переглянути</button><button type="button" class="btn btn-outline-primary btn-sm" data-edit-doc="' + esc(d.id) + '">✏️ Редагувати</button><button type="button" class="btn btn-light btn-sm" data-del-doc="' + esc(d.id) + '">🗑️</button></div>' +
+            '</div>';
+          }).join('') +
         '</div>';
       }
 
@@ -1148,8 +1318,16 @@
 
         var docHeading = doc.type === 'income'
           ? 'Прихідний ордер № ' + esc(doc.docNumber)
-          : 'АКТ / ДОКУМЕНТ № ' + esc(doc.docNumber);
+          : (doc.type === 'fuel' ? 'Витрата на пальне № ' + esc(doc.docNumber) : 'АКТ / ДОКУМЕНТ № ' + esc(doc.docNumber));
 
+        var cpLabel = 'Контрагент';
+        if (cp) {
+          if (cp.role === 'client') cpLabel = 'Замовник';
+          else if (cp.role === 'supplier') cpLabel = 'Постачальник';
+          else cpLabel = doc.type === 'income' ? 'Постачальник' : 'Замовник';
+        }
+
+        var cpMetaHtml = cp ? ' • ' + esc(cpLabel) + ': <strong>' + esc(cp.name) + '</strong>' : '';
         var matRows = (doc.lines || []).map(function (l, i) {
           return '<tr><td class="ctr">' + (i + 1) + '</td><td>' + esc(formatItemTitle(l.itemId, l.name)) + '</td><td class="ctr">' + esc(l.unit) + '</td><td class="num">' + l.qty + '</td><td class="num">' + Number(l.price).toFixed(2) + '</td><td class="num">' + Number(l.sum).toFixed(2) + '</td></tr>';
         }).join('');
@@ -1163,18 +1341,20 @@
 
         var summaryHtml = doc.type === 'income'
           ? '<div class="pdf-summary"><strong>РАЗОМ по прихідному ордеру: ' + fmtMoney(matSum) + '</strong></div>'
-          : '<div class="pdf-summary">Матеріали: <strong>' + fmtMoney(matSum) + '</strong> • Роботи: <strong>' + fmtMoney(workSum) + '</strong> • <strong>РАЗОМ: ' + fmtMoney(matSum + workSum) + '</strong></div>';
+          : (doc.type === 'fuel'
+            ? '<div class="pdf-summary">Авто: <strong>' + esc(doc.vehicle || '—') + '</strong> • Кілометраж: <strong>' + esc(doc.odometer || '—') + ' км</strong>' + (doc.liters ? ' • Літри: <strong>' + esc(doc.liters) + ' л</strong>' : '') + ' • <strong>РАЗОМ: ' + fmtMoney(doc.total) + '</strong></div>'
+            : '<div class="pdf-summary">Матеріали: <strong>' + fmtMoney(matSum) + '</strong> • Роботи: <strong>' + fmtMoney(workSum) + '</strong> • <strong>РАЗОМ: ' + fmtMoney(matSum + workSum) + '</strong></div>');
 
         var signsHtml = '';
         if (doc.type === 'expense') {
-          signsHtml = '<div class="pdf-signs"><div><strong>Виконавець:</strong> ' + esc(exec.name || '') + (exec.phone ? ' (' + esc(exec.phone) + ')' : '') + '<div class="sign-line"></div></div><div><strong>Замовник:</strong> ' + esc(cp ? cp.name : '') + '<div class="sign-line"></div></div></div>';
+          signsHtml = '<div class="pdf-signs"><div><strong>Виконавець:</strong> ' + esc(exec.name || '') + (exec.phone ? ' (' + esc(exec.phone) + ')' : '') + '<div class="sign-line"></div></div><div><strong>' + esc(cpLabel) + ':</strong> ' + (cp ? '<strong>' + esc(cp.name) + '</strong>' : '') + '<div class="sign-line"></div></div></div>';
         } else if (doc.type === 'income') {
-          signsHtml = '<div class="pdf-signs"><div><strong>Постачальник:</strong> ' + esc(cp ? cp.name : '') + '<div class="sign-line"></div></div><div><strong>Прийняв (Склад: ' + esc(getWhName(doc.warehouseId)) + '):</strong><div class="sign-line"></div></div></div>';
+          signsHtml = '<div class="pdf-signs"><div><strong>' + esc(cpLabel) + ':</strong> ' + (cp ? '<strong>' + esc(cp.name) + '</strong>' : '') + '<div class="sign-line"></div></div><div><strong>Виконавець:</strong> ' + esc(exec.name || '') + '<div class="sign-line"></div></div></div>';
         }
 
         document.getElementById('docViewContent').innerHTML =
           '<div class="pdf-header">' +
-            '<div><h2 style="margin:0;">' + docHeading + '</h2><div>Дата: ' + esc(doc.date) + ' • Склад: ' + esc(getWhName(doc.warehouseId)) + (cp ? ' • Контрагент: ' + esc(cp.name) : '') + (doc.objectName ? ' • ' + esc(doc.objectName) : '') + '</div></div>' +
+            '<div><h2 style="margin:0;">' + docHeading + '</h2><div>Дата: ' + esc(doc.date) + cpMetaHtml + (doc.objectName ? ' • ' + esc(doc.objectName) : '') + '</div></div>' +
             '<div style="text-align:right; font-size:13px;"><strong>Count</strong>' + (exec.name ? '<div>Виконавець: ' + esc(exec.name) + '</div>' : '') + (exec.phone ? '<div>Тел.: ' + esc(exec.phone) + '</div>' : '') + '</div>' +
           '</div>' +
           (matRows ? '<h4>Матеріали</h4><table class="pdf-table"><thead><tr><th>№</th><th>Назва (Виробник, Модель)</th><th>Од.</th><th class="num">К-сть</th><th class="num">Ціна</th><th class="num">Сума</th></tr></thead><tbody>' + matRows + '</tbody></table>' : '') +
@@ -1199,16 +1379,22 @@
       function bindEvents() {
         document.getElementById('bottomNav').addEventListener('click', function (e) { var b = e.target.closest('.nav-btn'); if (b) navigate(b.getAttribute('data-tab')); });
         document.getElementById('subBar').addEventListener('click', function (e) { if (e.target.closest('#btnSubSettings')) { openSettingsModal(); return; } var c = e.target.closest('.chip'); if (c && c.getAttribute('data-tab')) navigate(c.getAttribute('data-tab')); });
-        document.getElementById('btnHeaderAlerts').addEventListener('click', function () { navigate('dashboard'); });
+        document.getElementById('btnHeaderAlerts').addEventListener('click', openAlertsModal);
         document.getElementById('btnHeaderSettings').addEventListener('click', openSettingsModal);
         document.getElementById('btnPrintPdf').addEventListener('click', function () {
           closeModal('settingsModal');
           closeModal('confirmModal');
+          closeModal('alertsModal');
           setTimeout(function () { window.print(); }, 60);
         });
         document.getElementById('btnDocEditFromView').addEventListener('click', function () { if (viewingDocId) startEditDocument(viewingDocId); });
         document.getElementById('confirmYesBtn').addEventListener('click', function () { closeModal('confirmModal'); if (confirmAction) { confirmAction(); confirmAction = null; } });
-        document.addEventListener('click', function (e) { var cb = e.target.closest('[data-close]'); if (cb) closeModal(cb.getAttribute('data-close')); if (e.target.classList && e.target.classList.contains('modal-backdrop')) e.target.classList.add('hidden'); });
+        document.addEventListener('click', function (e) {
+          var cb = e.target.closest('[data-close]'); if (cb) closeModal(cb.getAttribute('data-close'));
+          if (e.target.classList && e.target.classList.contains('modal-backdrop')) e.target.classList.add('hidden');
+          if (e.target.closest('#btnAlertsGoWh')) { closeModal('alertsModal'); whSubTab = 'batches'; navigate('warehouse'); }
+          if (e.target.closest('#btnAlertsGoTools')) { closeModal('alertsModal'); navigate('tools'); }
+        });
 
         document.getElementById('pickerSearch').addEventListener('input', function (e) { pickerQuery = e.target.value; renderPickerList(); });
         document.getElementById('pickerList').addEventListener('click', function (e) {
@@ -1222,6 +1408,37 @@
         var main = document.getElementById('mainContent');
         main.addEventListener('click', function (e) {
           var t = e.target;
+          if (t.closest('[data-submit-pdf]')) openPdfAfterSubmit = t.closest('[data-submit-pdf]').getAttribute('data-submit-pdf') === '1';
+          if (t.closest('[data-dash-group]')) {
+            var grp = t.closest('[data-dash-group]').getAttribute('data-dash-group');
+            finGroupFilter = finGroupFilter === grp ? 'all' : grp;
+            render();
+            return;
+          }
+          if (t.closest('#btnClearDashFilter')) { finGroupFilter = 'all'; render(); return; }
+          if (t.closest('[data-fin-filter]')) { finGroupFilter = t.closest('[data-fin-filter]').getAttribute('data-fin-filter'); render(); return; }
+          if (t.closest('[data-wh-sub]')) { whSubTab = t.closest('[data-wh-sub]').getAttribute('data-wh-sub'); render(); return; }
+          if (t.closest('#btnAddCat')) {
+            var nc = (document.getElementById('newCatInput').value || '').trim();
+            if (!nc) return;
+            if (!state.catalog.some(function (c) { return (c.category || '') === nc; })) {
+              state.catalog.unshift({ id: uid('item'), name: 'Нова позиція (' + nc + ')', sku: '', category: nc, manufacturer: '', model: '', unit: 'шт', purchasePrice: 0, salePrice: 0, minStock: 0 });
+            }
+            saveState(); showToast('Категорію додано'); render(); return;
+          }
+          if (t.closest('[data-cat-rename-btn]')) {
+            var oldCat = t.closest('[data-cat-rename-btn]').getAttribute('data-cat-rename-btn');
+            var inp = main.querySelector('[data-cat-rename-input="' + oldCat.replace(/"/g, '&quot;') + '"]');
+            var newCat = inp ? inp.value.trim() : '';
+            if (!newCat) return;
+            state.catalog.forEach(function (c) { if ((c.category || 'Інше') === oldCat) c.category = newCat; });
+            saveState(); showToast('Категорію оновлено'); render(); return;
+          }
+          if (t.closest('[data-cat-del-btn]')) {
+            var delCat = t.closest('[data-cat-del-btn]').getAttribute('data-cat-del-btn');
+            state.catalog.forEach(function (c) { if ((c.category || 'Інше') === delCat) c.category = 'Інше'; });
+            saveState(); showToast('Перенесено в «Інше»'); render(); return;
+          }
           if (t.closest('#btnCancelEditDoc')) { cancelEditDocument(); return; }
           if (t.closest('[data-open-picker]')) { openPicker({ mode: t.closest('[data-open-picker]').getAttribute('data-open-picker') }); return; }
           if (t.closest('[data-goto-op]')) { editingDocId = null; opMode = t.closest('[data-goto-op]').getAttribute('data-goto-op'); navigate('operations'); return; }
@@ -1282,6 +1499,7 @@
           else if (t.id === 'woDate') { writeoffDraft.date = normalizeDocDate(t.value); t.value = writeoffDraft.date; }
           else if (t.id === 'asmDate') { asmDraft.date = normalizeDocDate(t.value); t.value = asmDraft.date; }
           else if (t.id === 'payDate') { payDraft.date = normalizeDocDate(t.value); t.value = payDraft.date; }
+          else if (t.id === 'fuelDate') { fuelDraft.date = normalizeDocDate(t.value); t.value = fuelDraft.date; }
           else if (t.hasAttribute('data-inc-wh')) { incDraft.lines[Number(t.getAttribute('data-inc-wh'))].warehouseId = t.value; }
           else if (t.hasAttribute('data-wo-tool')) {
             var tid = t.getAttribute('data-wo-tool');
@@ -1302,6 +1520,12 @@
           else if (t.id === 'woDocNum') writeoffDraft.docNumber = t.value;
           else if (t.id === 'woReason') writeoffDraft.reason = t.value;
           else if (t.id === 'asmOutputName') asmDraft.outputName = t.value;
+          else if (t.id === 'fuelDocNum') fuelDraft.docNumber = t.value;
+          else if (t.id === 'fuelVehicle') fuelDraft.vehicle = t.value;
+          else if (t.id === 'fuelOdometer') fuelDraft.odometer = t.value;
+          else if (t.id === 'fuelLiters') fuelDraft.liters = t.value;
+          else if (t.id === 'fuelAmount') fuelDraft.amount = t.value;
+          else if (t.id === 'fuelNote') fuelDraft.note = t.value;
           else if (t.hasAttribute('data-inc-qty')) incDraft.lines[Number(t.getAttribute('data-inc-qty'))].qty = parseFloat(t.value) || 0;
           else if (t.hasAttribute('data-inc-price')) incDraft.lines[Number(t.getAttribute('data-inc-price'))].price = parseFloat(t.value) || 0;
           else if (t.hasAttribute('data-exp-qty')) expDraft.lines[Number(t.getAttribute('data-exp-qty'))].qty = parseFloat(t.value) || 0;
@@ -1314,13 +1538,16 @@
 
         main.addEventListener('submit', function (e) {
           e.preventDefault();
+          var shouldOpenPdf = openPdfAfterSubmit;
+          openPdfAfterSubmit = false;
           if (e.target.id === 'incomeForm') {
             var incDate = normalizeDocDate(document.getElementById('incDate').value);
             var lines = incDraft.lines.map(function (l) { return { itemId: l.itemId, name: formatItemTitle(l.itemId, l.name), unit: l.unit, warehouseId: l.warehouseId || incDraft.warehouseId, qty: Number(l.qty), price: Number(l.price), sum: Number((l.qty * l.price).toFixed(2)) }; });
             var doc = { id: uid('doc'), type: 'income', docNumber: incDraft.docNumber, date: incDate, warehouseId: incDraft.warehouseId, counterpartyId: incDraft.counterpartyId, objectName: 'Прихідний ордер', lines: lines, workLines: [], total: lines.reduce(function (s, l) { return s + l.sum; }, 0) };
             upsertDocument(doc);
             incDraft = { warehouseId: incDraft.warehouseId, counterpartyId: '', docNumber: nextDocNum('ПР'), date: todayISO(), note: '', lines: [] };
-            saveState(); showToast('Прихідний ордер збережено'); render(); openDocViewModal(doc.id);
+            saveState(); showToast('Прихідний ордер збережено'); render();
+            if (shouldOpenPdf) openDocViewModal(doc.id);
           }
           if (e.target.id === 'expenseForm') {
             var expDate = normalizeDocDate(document.getElementById('expDate').value);
@@ -1330,7 +1557,8 @@
             var docE = { id: uid('doc'), type: 'expense', docNumber: expDraft.docNumber, date: expDate, warehouseId: expDraft.warehouseId, counterpartyId: expDraft.counterpartyId, objectName: expDraft.objectName, lines: mLines, workLines: wLines, total: total, payNow: expDraft.payNow };
             upsertDocument(docE);
             expDraft = { warehouseId: expDraft.warehouseId, counterpartyId: '', objectName: '', docNumber: nextDocNum('АКТ'), date: todayISO(), lines: [], workLines: [], payNow: false };
-            saveState(); showToast('Акт збережено'); render(); openDocViewModal(docE.id);
+            saveState(); showToast('Акт збережено'); render();
+            if (shouldOpenPdf) openDocViewModal(docE.id);
           }
           if (e.target.id === 'writeoffForm') {
             var woDate = normalizeDocDate(document.getElementById('woDate').value);
@@ -1359,6 +1587,18 @@
             upsertDocument(docP);
             payDraft = { direction: 'in', docNumber: nextDocNum('ОП'), counterpartyId: '', docId: '', objectName: '', amount: '', method: 'Готівка', date: todayISO(), note: '' };
             saveState(); showToast('Оплату збережено'); render();
+          }
+          if (e.target.id === 'fuelForm') {
+            var fDate = normalizeDocDate(document.getElementById('fuelDate').value);
+            var fAmt = parseFloat(document.getElementById('fuelAmount').value) || 0;
+            var fOdo = parseFloat(document.getElementById('fuelOdometer').value) || 0;
+            var fLit = parseFloat(document.getElementById('fuelLiters').value) || 0;
+            var fVeh = (document.getElementById('fuelVehicle').value || '').trim();
+            var fNote = (document.getElementById('fuelNote').value || '').trim();
+            var docF = { id: uid('doc'), type: 'fuel', docNumber: fuelDraft.docNumber || nextDocNum('ПЛ'), date: fDate, vehicle: fVeh, odometer: fOdo, liters: fLit, note: fNote, objectName: fVeh || 'Пальне', lines: [], workLines: [], total: fAmt };
+            upsertDocument(docF);
+            fuelDraft = { docNumber: nextDocNum('ПЛ'), date: todayISO(), vehicle: '', odometer: '', liters: '', amount: '', note: '' };
+            saveState(); showToast('Витрату на пальне збережено'); render();
           }
         });
 
