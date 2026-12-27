@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Count v9</title>
+  <title>Count v9.1</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -85,6 +85,8 @@
     .line-box { display: grid; grid-template-columns: 1.4fr 130px 76px 92px 86px 36px; gap: 6px; align-items: center; background: #f8fafc; border: 1px solid var(--border); padding: 8px; border-radius: 10px; }
     .line-box-4 { display: grid; grid-template-columns: 1.5fr 84px 96px 86px 36px; gap: 6px; align-items: center; background: #f8fafc; border: 1px solid var(--border); padding: 8px; border-radius: 10px; }
     @media (max-width: 640px) { .line-box, .line-box-4 { grid-template-columns: 1fr 1fr; } }
+    .kit-box { background: #f0fdf4; border: 1px solid #86efac; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .kit-sub-item { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #166534; padding-left: 14px; }
     .complex-box { background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
     .subwork-row { display: grid; grid-template-columns: 1.4fr 80px 92px 84px 36px; gap: 6px; align-items: center; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; margin-left: 14px; }
     @media (max-width: 640px) { .subwork-row { grid-template-columns: 1fr 1fr; margin-left: 0; } }
@@ -109,8 +111,12 @@
     .pdf-table th { background: #0f172a; color: #fff; text-align: left; }
     .pdf-table td.num, .pdf-table th.num { text-align: right; }
     .pdf-table td.ctr, .pdf-table th.ctr { text-align: center; }
+    .pdf-kit-row td { background: #f0fdf4; font-weight: 700; color: #14532d; }
+    .pdf-kit-sub-row td { font-size: 11px !important; color: #334155; background: #fafafa; padding-top: 4px !important; padding-bottom: 4px !important; }
+    .pdf-kit-sub-row td:nth-child(2) { padding-left: 22px; }
     .pdf-group-row td { background: #eef2ff; font-weight: 700; color: #1e1b4b; }
-    .pdf-sub-row td:nth-child(2) { padding-left: 22px; color: #334155; }
+    .pdf-sub-row td { font-size: 11px !important; color: #334155; padding-top: 4px !important; padding-bottom: 4px !important; }
+    .pdf-sub-row td:nth-child(2) { padding-left: 22px; }
     .pdf-summary { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; }
     .pdf-signs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; margin-top: 24px; }
     .sign-line { border-bottom: 1px solid #334155; height: 26px; margin-bottom: 4px; }
@@ -131,6 +137,8 @@
       .pdf-table thead { display: table-header-group; }
       .pdf-table th, .pdf-table td { padding: 5px 6px !important; font-size: 11.5px !important; word-wrap: break-word; overflow-wrap: break-word; }
       .pdf-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .pdf-kit-row td { background: #f0fdf4 !important; }
+      .pdf-kit-sub-row td, .pdf-sub-row td { font-size: 10px !important; }
       .pdf-group-row td { background: #eef2ff !important; }
       .pdf-summary, .pdf-signs, tr { break-inside: avoid; page-break-inside: avoid; }
     }
@@ -145,7 +153,7 @@
       <div class="brand">
         <div class="brand-icon">C</div>
         <div>
-          <h1 id="headerTitle" class="brand-title">Count v9</h1>
+          <h1 id="headerTitle" class="brand-title">Count v9.1</h1>
           <p class="brand-sub">Партії • Комплекси • Коригування • Пальне • PDF</p>
         </div>
       </div>
@@ -174,6 +182,31 @@
     </nav>
   </div>
 
+  <!-- MODAL: Edit Complex Work -->
+  <div id="complexEditModal" class="modal-backdrop hidden no-print">
+    <div class="modal wide">
+      <div class="modal-head"><span>✏️ Редагування комплексу робіт</span><button type="button" class="close-btn" data-close="complexEditModal">&times;</button></div>
+      <div class="modal-body stack">
+        <div>
+          <label class="field-label">Назва основної картки / комплексу *</label>
+          <input type="text" id="cwEditTitle" placeholder="Напр. Підключення станції">
+        </div>
+        <div class="row-between">
+          <strong style="font-size:13px;">Суміжні роботи в комплексі</strong>
+          <button type="button" class="btn btn-indigo btn-sm" id="btnCwAddSubFromCatalog">+ Додати з довідника робіт</button>
+        </div>
+        <div id="cwEditSubsList" class="stack"></div>
+      </div>
+      <div class="modal-foot">
+        <span id="cwEditTotal" class="muted">Разом: 0 грн</span>
+        <div class="row">
+          <button type="button" class="btn btn-light btn-sm" data-close="complexEditModal">Скасувати</button>
+          <button type="button" id="btnSaveComplexEdit" class="btn btn-primary btn-sm">Зберегти зміни</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Assemble from Act materials -->
   <div id="actAssembleModal" class="modal-backdrop hidden no-print">
     <div class="modal wide">
@@ -187,8 +220,7 @@
           <div><label class="field-label">Кількість комплектів</label><input type="number" id="actAsmQty" step="0.01" min="0.01" value="1"></div>
           <div><label class="field-label">Склад</label><select id="actAsmWarehouse"></select></div>
         </div>
-        <label class="row" style="font-size:13px;"><input type="checkbox" id="actAsmAddToAct" checked style="width:auto;"> Додати готовий комплект у таблицю матеріалів Акта</label>
-        <div class="muted">Оберіть матеріали, уже додані до Акта (кількість береться з Акта):</div>
+        <div class="muted">Обрані матеріали перейдуть у блок комплектації вгорі Акта (без дублювання в списку матеріалів):</div>
         <div id="actAsmList" class="stack"></div>
       </div>
       <div class="modal-foot">
@@ -402,8 +434,8 @@
   <script>
     (function () {
       'use strict';
-      var STORAGE_KEY = 'mobile_1c_v9_clean';
-      var LEGACY_KEYS = ['mobile_1c_v8_clean'];
+      var STORAGE_KEY = 'mobile_1c_v9_1_clean';
+      var LEGACY_KEYS = ['mobile_1c_v9_clean', 'mobile_1c_v8_clean'];
       var MIN_DOC_DATE = '2026-01-01';
       var state = null;
       var currentTab = 'dashboard';
@@ -425,9 +457,11 @@
       var pickerQuery = '';
       var pickerCat = 'all';
       var actAsmSelected = {};
+      var editingComplexIdx = null;
+      var editingComplexDraft = null;
 
       var incDraft = { warehouseId: '', counterpartyId: '', docNumber: '', date: '', note: '', lines: [] };
-      var expDraft = { warehouseId: '', counterpartyId: '', objectName: '', docNumber: '', date: '', lines: [], workLines: [], complexWorks: [], payNow: false };
+      var expDraft = { warehouseId: '', counterpartyId: '', objectName: '', docNumber: '', date: '', assemblies: [], lines: [], workLines: [], complexWorks: [], payNow: false };
       var writeoffDraft = { warehouseId: '', docNumber: '', date: '', reason: 'Розхідники / знос', lines: [], toolIds: [] };
       var asmDraft = { warehouseId: '', docNumber: '', date: '', outputMode: 'new', outputItemId: '', outputName: '', qty: 1, salePrice: '', components: [] };
       var payDraft = { direction: 'in', docNumber: '', counterpartyId: '', docId: '', objectName: '', amount: '', method: 'Готівка', date: '', note: '' };
@@ -470,7 +504,7 @@
       }
 
       function getEmptyData() {
-        return { version: 9, executor: { name: '', phone: '' }, warehouses: [], catalog: [], works: [], manufacturers: [], models: [], stock: [], counterparties: [], documents: [], transactions: [], tools: [] };
+        return { version: 9.1, executor: { name: '', phone: '' }, warehouses: [], catalog: [], works: [], manufacturers: [], models: [], stock: [], counterparties: [], documents: [], transactions: [], tools: [] };
       }
 
       function normalizeState(raw) {
@@ -478,7 +512,7 @@
         if (!raw || typeof raw !== 'object') return e;
         var exec = raw.executor && typeof raw.executor === 'object' ? raw.executor : {};
         return {
-          version: 9,
+          version: 9.1,
           executor: { name: String(exec.name || ''), phone: String(exec.phone || '') },
           warehouses: Array.isArray(raw.warehouses) ? raw.warehouses : [],
           catalog: Array.isArray(raw.catalog) ? raw.catalog : [],
@@ -590,7 +624,7 @@
         state.stock = state.stock.filter(function (s) { return !delSet[s.batchId]; });
         if (createAdjustmentDoc && toDelete.length) {
           var lines = toDelete.map(function (s) { var c = getCatalogItem(s.itemId); var qty = Number(s.qty || 0); var price = Number(s.purchasePrice || 0); return { batchId: s.batchId, batchDoc: s.docNumber || '', itemId: s.itemId, name: formatItemTitle(c, 'Невідомий товар #' + s.itemId), unit: c ? c.unit : 'од.', warehouseId: s.warehouseId, qty: qty, price: price, sum: Number((qty * price).toFixed(2)) }; });
-          var doc = { id: uid('doc'), type: 'adjustment', docNumber: nextDocNum('КР'), date: todayISO(), warehouseId: toDelete[0].warehouseId || '', counterpartyId: '', objectName: reason, adjFinance: finMode, lines: lines, workLines: [], complexWorks: [], total: Number(lines.reduce(function (acc, l) { return acc + l.sum; }, 0).toFixed(2)) };
+          var doc = { id: uid('doc'), type: 'adjustment', docNumber: nextDocNum('КР'), date: todayISO(), warehouseId: toDelete[0].warehouseId || '', counterpartyId: '', objectName: reason, adjFinance: finMode, lines: lines, assemblies: [], workLines: [], complexWorks: [], total: Number(lines.reduce(function (acc, l) { return acc + l.sum; }, 0).toFixed(2)) };
           state.documents.unshift(doc); applyDocumentEffects(doc); showToast('Партію видалено, створено ' + doc.docNumber);
         } else showToast('Партію видалено із залишків');
         pendingBatchDeleteIds = []; closeModal('batchDeleteModal'); saveState(); render();
@@ -599,12 +633,18 @@
       function revertDocumentEffects(doc) {
         if (!doc) return;
         if (doc.type === 'income') state.stock = state.stock.filter(function (s) { return s.docId !== doc.id; });
-        else if (doc.type === 'expense' || doc.type === 'writeoff') {
+        else if (doc.type === 'expense') {
+          (doc.lines || []).forEach(function (l) { addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.purchasePrice || l.price, doc.docNumber || l.batchDoc, doc.date, ''); });
+          (doc.assemblies || []).forEach(function (kit) {
+            if (kit.stockConsumed) return;
+            (kit.components || []).forEach(function (c) { addBatchStock(kit.warehouseId || doc.warehouseId, c.itemId, Number(c.qty || 0) * Number(kit.qty || 1), c.purchasePrice || c.price, doc.docNumber, doc.date, ''); });
+          });
+        } else if (doc.type === 'writeoff') {
           (doc.lines || []).forEach(function (l) { addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.purchasePrice || l.price, doc.docNumber || l.batchDoc, doc.date, ''); });
           if (doc.type === 'writeoff' && Array.isArray(doc.toolIds)) state.tools.forEach(function (t) { if (doc.toolIds.indexOf(t.id) !== -1) t.writtenOff = false; });
         } else if (doc.type === 'assembly') {
-          if (doc.outputItemId) consumeFIFO(doc.warehouseId, doc.outputItemId, doc.outputQty || 1);
-          (doc.lines || []).forEach(function (l) { addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.price, doc.docNumber, doc.date, ''); });
+          if (doc.outputItemId && !doc.stockConsumed) consumeFIFO(doc.warehouseId, doc.outputItemId, doc.outputQty || 1);
+          if (!doc.stockConsumed) (doc.lines || []).forEach(function (l) { addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.price, doc.docNumber, doc.date, ''); });
         } else if (doc.type === 'adjustment') {
           (doc.lines || []).forEach(function (l) { if (getCatalogItem(l.itemId)) addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.price, l.batchDoc || doc.docNumber, doc.date, ''); });
         }
@@ -618,14 +658,24 @@
           state.transactions.unshift({ id: uid('tx'), type: 'expense', source: 'income_doc', docId: doc.id, date: doc.date, amount: Number(doc.total || 0), category: 'Закупка матеріалів', counterpartyId: doc.counterpartyId || '', objectName: doc.objectName || 'Прихідний ордер', note: 'Прихід ' + doc.docNumber });
         } else if (doc.type === 'expense') {
           (doc.lines || []).forEach(function (l) { if (l.batchId && state.stock.some(function (s) { return s.batchId === l.batchId; })) consumeBatch(l.batchId, l.qty); else consumeFIFO(l.warehouseId || doc.warehouseId, l.itemId, l.qty); });
+          (doc.assemblies || []).forEach(function (kit) {
+            if (kit.stockConsumed) return;
+            (kit.components || []).forEach(function (c) {
+              var q = Number(c.qty || 0) * Number(kit.qty || 1);
+              if (c.batchId && state.stock.some(function (s) { return s.batchId === c.batchId; })) consumeBatch(c.batchId, q);
+              else consumeFIFO(kit.warehouseId || doc.warehouseId, c.itemId, q);
+            });
+          });
           if (doc.payNow) state.transactions.unshift({ id: uid('tx'), type: 'income', source: 'expense_doc', docId: doc.id, date: doc.date, amount: Number(doc.total || 0), category: 'Реалізація по Акту', counterpartyId: doc.counterpartyId || '', objectName: doc.objectName || '', note: 'Акт ' + doc.docNumber });
         } else if (doc.type === 'writeoff') {
           (doc.lines || []).forEach(function (l) { if (l.batchId && state.stock.some(function (s) { return s.batchId === l.batchId; })) consumeBatch(l.batchId, l.qty); else consumeFIFO(l.warehouseId || doc.warehouseId, l.itemId, l.qty); });
           if (Array.isArray(doc.toolIds)) state.tools.forEach(function (t) { if (doc.toolIds.indexOf(t.id) !== -1) t.writtenOff = true; });
           state.transactions.unshift({ id: uid('tx'), type: 'expense', source: 'writeoff_doc', docId: doc.id, date: doc.date, amount: Number(doc.total || 0), category: 'Списання', counterpartyId: '', objectName: doc.objectName || 'Списання', note: 'Списання ' + doc.docNumber });
         } else if (doc.type === 'assembly') {
-          (doc.lines || []).forEach(function (l) { consumeFIFO(doc.warehouseId, l.itemId, l.qty); });
-          if (doc.outputItemId) addBatchStock(doc.warehouseId, doc.outputItemId, doc.outputQty || 1, Number((doc.total / (doc.outputQty || 1)).toFixed(2)), doc.docNumber, doc.date, doc.id);
+          if (!doc.stockConsumed) {
+            (doc.lines || []).forEach(function (l) { consumeFIFO(doc.warehouseId, l.itemId, l.qty); });
+            if (doc.outputItemId) addBatchStock(doc.warehouseId, doc.outputItemId, doc.outputQty || 1, Number((doc.total / (doc.outputQty || 1)).toFixed(2)), doc.docNumber, doc.date, doc.id);
+          }
         } else if (doc.type === 'payment') {
           var isIn = doc.direction === 'in';
           state.transactions.unshift({ id: uid('tx'), type: isIn ? 'income' : 'expense', source: 'payment_doc', docId: doc.id, date: doc.date, amount: Number(doc.total || 0), category: isIn ? 'Оплата від замовника' : 'Оплата постачальнику', counterpartyId: doc.counterpartyId || '', objectName: doc.objectName || '', note: (doc.note ? doc.note + ' • ' : '') + (doc.method || '') });
@@ -642,7 +692,7 @@
         if (doc.type === 'adjustment') { showToast('Документ коригування краще видалити та створити заново', 'warning'); return; }
         revertDocumentEffects(doc); saveState(); editingDocId = doc.id; opMode = doc.type;
         if (doc.type === 'income') incDraft = { warehouseId: doc.warehouseId || '', counterpartyId: doc.counterpartyId || '', docNumber: doc.docNumber, date: normalizeDocDate(doc.date), note: doc.note || '', lines: (doc.lines || []).map(function (l) { return Object.assign({}, l); }) };
-        else if (doc.type === 'expense') expDraft = { warehouseId: doc.warehouseId || '', counterpartyId: doc.counterpartyId || '', objectName: doc.objectName || '', docNumber: doc.docNumber, date: normalizeDocDate(doc.date), lines: (doc.lines || []).map(function (l) { return Object.assign({}, l); }), workLines: (doc.workLines || []).map(function (w) { return Object.assign({}, w); }), complexWorks: (doc.complexWorks || []).map(function (cw) { return { title: cw.title, subs: (cw.subs || []).map(function (s) { return Object.assign({}, s); }) }; }), payNow: !!doc.payNow };
+        else if (doc.type === 'expense') expDraft = { warehouseId: doc.warehouseId || '', counterpartyId: doc.counterpartyId || '', objectName: doc.objectName || '', docNumber: doc.docNumber, date: normalizeDocDate(doc.date), assemblies: (doc.assemblies || []).map(function (a) { return Object.assign({}, a, { components: (a.components || []).map(function (c) { return Object.assign({}, c); }) }); }), lines: (doc.lines || []).map(function (l) { return Object.assign({}, l); }), workLines: (doc.workLines || []).map(function (w) { return Object.assign({}, w); }), complexWorks: (doc.complexWorks || []).map(function (cw) { return { id: cw.id || uid('cw'), title: cw.title, subs: (cw.subs || []).map(function (s) { return Object.assign({}, s); }) }; }), payNow: !!doc.payNow };
         else if (doc.type === 'writeoff') writeoffDraft = { warehouseId: doc.warehouseId || '', docNumber: doc.docNumber, date: normalizeDocDate(doc.date), reason: doc.objectName || 'Розхідники / знос', lines: (doc.lines || []).map(function (l) { return Object.assign({}, l); }), toolIds: Array.isArray(doc.toolIds) ? doc.toolIds.slice() : [] };
         else if (doc.type === 'assembly') asmDraft = { warehouseId: doc.warehouseId || '', docNumber: doc.docNumber, date: normalizeDocDate(doc.date), outputMode: 'new', outputItemId: doc.outputItemId || '', outputName: doc.outputName || doc.objectName || '', qty: doc.outputQty || 1, salePrice: '', components: (doc.lines || []).map(function (l) { return Object.assign({}, l); }) };
         else if (doc.type === 'payment') payDraft = { direction: doc.direction || 'in', docNumber: doc.docNumber, counterpartyId: doc.counterpartyId || '', docId: doc.id, objectName: doc.objectName || '', amount: doc.total || '', method: doc.method || 'Готівка', date: normalizeDocDate(doc.date), note: doc.note || '' };
@@ -656,7 +706,7 @@
         editingDocId = null; render();
       }
 
-      /* ============== PICKER WITH CATEGORY FILTER & COMPLEX WORKS ============== */
+      /* ============== PICKER ============== */
       function openPicker(ctx) {
         pickerContext = ctx;
         pickerSelected = {};
@@ -667,6 +717,7 @@
           inc_catalog: 'Вибір номенклатури для приходу',
           exp_batches: 'Вибір партій (приходів) для Акту',
           exp_works: 'Вибір робіт для Акту',
+          cw_add_works: 'Додати суміжні роботи в комплекс',
           wo_batches: 'Вибір партій для списання',
           asm_catalog: 'Вибір комплектуючих'
         };
@@ -674,7 +725,7 @@
 
         var catWrap = document.getElementById('pickerCatWrap');
         var catSel = document.getElementById('pickerCategory');
-        if (ctx.mode === 'exp_works') {
+        if (ctx.mode === 'exp_works' || ctx.mode === 'cw_add_works') {
           catWrap.classList.add('hidden');
         } else {
           catWrap.classList.remove('hidden');
@@ -717,7 +768,7 @@
             return { id: s.batchId, title: formatItemTitle(c), meta: (c.category || 'Інше') + ' • ' + esc(getWhName(s.warehouseId)) + ' • Прихід ' + esc(s.docNumber || '—') + ' • Залишок: ' + s.qty + ' ' + c.unit, right: 'Вхід: ' + fmtMoney(s.purchasePrice) + ' • Продаж: ' + fmtMoney(c.salePrice) };
           });
         }
-        if (mode === 'exp_works') {
+        if (mode === 'exp_works' || mode === 'cw_add_works') {
           return state.works.filter(function (w) { return matchQuery([w.name, w.note, w.unit], pickerQuery); }).map(function (w) {
             return { id: w.id, title: w.name, meta: 'Од.: ' + esc(w.unit) + (w.note ? ' • ' + esc(w.note) : ''), right: fmtMoney(w.price) };
           });
@@ -753,15 +804,39 @@
           } else {
             ids.forEach(function (wid) { var w = getWork(wid); if (w) expDraft.workLines.push({ workId: w.id, name: w.name, unit: w.unit, note: w.note || '', qty: 1, price: w.price }); });
           }
+        } else if (mode === 'cw_add_works' && editingComplexDraft) {
+          ids.forEach(function (wid) { var w = getWork(wid); if (w) editingComplexDraft.subs.push({ workId: w.id, name: w.name, unit: w.unit, note: w.note || '', qty: 1, price: w.price }); });
+          renderComplexEditModal();
         } else if (mode === 'wo_batches') {
           ids.forEach(function (bid) { var wst = state.stock.find(function (s) { return s.batchId === bid; }); if (!wst) return; var wc = getCatalogItem(wst.itemId); if (wc) writeoffDraft.lines.push({ batchId: wst.batchId, batchDoc: wst.docNumber, itemId: wst.itemId, name: formatItemTitle(wc), unit: wc.unit, warehouseId: wst.warehouseId, qty: 1, purchasePrice: wst.purchasePrice }); });
         } else if (mode === 'asm_catalog') {
           ids.forEach(function (id) { var ait = getCatalogItem(id); if (ait) asmDraft.components.push({ itemId: ait.id, name: formatItemTitle(ait), unit: ait.unit, qty: 1, price: ait.purchasePrice }); });
         }
-        pickerContext = null; closeModal('pickerModal'); render();
+        pickerContext = null; closeModal('pickerModal'); if (mode !== 'cw_add_works') render();
       }
 
-      /* ============== ASSEMBLE FROM ACT ============== */
+      /* ============== EDIT COMPLEX WORK ============== */
+      function openComplexEditModal(idx) {
+        var cw = expDraft.complexWorks[idx]; if (!cw) return;
+        editingComplexIdx = idx;
+        editingComplexDraft = { id: cw.id, title: cw.title, subs: (cw.subs || []).map(function (s) { return Object.assign({}, s); }) };
+        renderComplexEditModal();
+        openModal('complexEditModal');
+      }
+
+      function renderComplexEditModal() {
+        if (!editingComplexDraft) return;
+        document.getElementById('cwEditTitle').value = editingComplexDraft.title || '';
+        var total = 0;
+        document.getElementById('cwEditSubsList').innerHTML = (editingComplexDraft.subs || []).map(function (sub, i) {
+          var sum = Number(sub.qty || 0) * Number(sub.price || 0);
+          total += sum;
+          return '<div class="line-box-4"><div><strong>' + esc(sub.name) + '</strong><div class="muted">' + esc(sub.unit || 'шт') + '</div></div><input type="number" step="0.01" value="' + sub.qty + '" data-cwe-qty="' + i + '"><input type="number" step="0.01" value="' + sub.price + '" data-cwe-price="' + i + '"><strong>' + fmtMoney(sum) + '</strong><button type="button" class="btn btn-light btn-sm" data-cwe-del="' + i + '">✕</button></div>';
+        }).join('');
+        document.getElementById('cwEditTotal').textContent = 'Разом: ' + fmtMoney(total);
+      }
+
+      /* ============== ASSEMBLE FROM ACT (NO DUPLICATION) ============== */
       function openActAssembleModal() {
         if (!expDraft.lines.length) { showToast('Спочатку додайте матеріали до Акта', 'warning'); return; }
         actAsmSelected = {};
@@ -789,25 +864,46 @@
         var name = (document.getElementById('actAsmName').value || '').trim() || 'Комплект матеріалів';
         var qty = parseFloat(document.getElementById('actAsmQty').value) || 1;
         var whId = document.getElementById('actAsmWarehouse').value || expDraft.warehouseId || '';
-        var addToAct = document.getElementById('actAsmAddToAct').checked;
-        var comps = [];
+        var comps = [], remaining = [];
         expDraft.lines.forEach(function (l, i) {
-          if (!actAsmSelected[i]) return;
-          comps.push({ itemId: l.itemId, name: formatItemTitle(l.itemId, l.name), unit: l.unit, qty: Number(l.qty || 0), price: Number(l.purchasePrice || l.price || 0), salePrice: Number(l.price || 0) });
+          if (actAsmSelected[i]) {
+            comps.push({
+              batchId: l.batchId || '',
+              batchDoc: l.batchDoc || '',
+              itemId: l.itemId,
+              name: formatItemTitle(l.itemId, l.name),
+              unit: l.unit,
+              warehouseId: l.warehouseId || whId,
+              qty: Number(l.qty || 0),
+              purchasePrice: Number(l.purchasePrice || 0),
+              price: Number(l.price || 0),
+              sum: Number((Number(l.qty || 0) * Number(l.price || 0)).toFixed(2))
+            });
+          } else {
+            remaining.push(l);
+          }
         });
         if (!comps.length) { showToast('Оберіть хоча б один матеріал', 'warning'); return; }
-        var cost = comps.reduce(function (s, c) { return s + c.qty * c.price; }, 0);
-        var saleTotal = comps.reduce(function (s, c) { return s + c.qty * c.salePrice; }, 0);
-        var outId = uid('item');
-        state.catalog.unshift({ id: outId, name: name, sku: '', category: 'Комплекти', unit: 'компл', purchasePrice: cost, salePrice: saleTotal, minStock: 0 });
-        var docA = { id: uid('doc'), type: 'assembly', docNumber: nextDocNum('ЗБ'), date: normalizeDocDate(expDraft.date), warehouseId: whId, counterpartyId: expDraft.counterpartyId || '', objectName: 'З Акта ' + expDraft.docNumber + ': ' + name, outputItemId: outId, outputName: name, outputQty: qty, lines: comps, workLines: [], complexWorks: [], total: cost };
+        expDraft.lines = remaining;
+        var kitSum = comps.reduce(function (s, c) { return s + c.sum; }, 0);
+        var cost = comps.reduce(function (s, c) { return s + c.qty * c.purchasePrice; }, 0);
+        var docA = { id: uid('doc'), type: 'assembly', docNumber: nextDocNum('ЗБ'), date: normalizeDocDate(expDraft.date), warehouseId: whId, counterpartyId: expDraft.counterpartyId || '', objectName: 'З Акта ' + expDraft.docNumber + ': ' + name, outputName: name, outputQty: qty, stockConsumed: true, lines: comps, workLines: [], complexWorks: [], total: cost };
         state.documents.unshift(docA);
-        if (addToAct) {
-          expDraft.lines.push({ batchId: '', batchDoc: docA.docNumber, itemId: outId, name: name, unit: 'компл', warehouseId: whId, qty: qty, purchasePrice: cost, price: saleTotal });
-        }
+        expDraft.assemblies.push({
+          id: uid('kit'),
+          docNumber: docA.docNumber,
+          name: name,
+          unit: 'компл',
+          qty: qty,
+          warehouseId: whId,
+          stockConsumed: false,
+          price: Number((kitSum / qty).toFixed(2)),
+          sum: Number(kitSum.toFixed(2)),
+          components: comps
+        });
         closeModal('actAssembleModal');
         saveState();
-        showToast('Створено комплектацію ' + docA.docNumber);
+        showToast('Комплектацію додано вгору Акта (без дублювання)');
         render();
       }
 
@@ -825,13 +921,15 @@
       }
 
       function recalcExpenseTotals() {
-        var matTotal = 0, workTotal = 0;
+        var kitTotal = (expDraft.assemblies || []).reduce(function (s, k) { return s + (k.components || []).reduce(function (a, c) { return a + Number(c.qty || 0) * Number(c.price || 0); }, 0); }, 0);
+        var matTotal = kitTotal;
         expDraft.lines.forEach(function (l, i) {
           var sum = Number(l.qty || 0) * Number(l.price || 0);
           matTotal += sum;
           var el = document.querySelector('[data-exp-sum="' + i + '"]');
           if (el) el.textContent = fmtMoney(sum);
         });
+        var workTotal = 0;
         expDraft.workLines.forEach(function (w, i) {
           var sum = Number(w.qty || 0) * Number(w.price || 0);
           workTotal += sum;
@@ -851,7 +949,7 @@
           if (cEl) cEl.textContent = fmtMoney(cwSum);
         });
         var tEl = document.getElementById('expTotalDisplay');
-        if (tEl) tEl.textContent = 'Матеріали: ' + fmtMoney(matTotal) + ' • Роботи: ' + fmtMoney(workTotal) + ' • Разом: ' + fmtMoney(matTotal + workTotal);
+        if (tEl) tEl.textContent = 'Матеріали (з комплектаціями): ' + fmtMoney(matTotal) + ' • Роботи: ' + fmtMoney(workTotal) + ' • Разом: ' + fmtMoney(matTotal + workTotal);
       }
 
       /* ============== RENDERERS ============== */
@@ -860,7 +958,7 @@
         document.querySelectorAll('.nav-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
         document.querySelectorAll('#subBar .chip').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-tab') === tab); });
         var t = { dashboard: 'Головна', warehouse: 'Склад (Партії)', catalog: 'Номенклатура', operations: 'Операції та Акти', tools: 'Інструмент', works: 'Роботи', counterparties: 'Контрагенти', finance: 'Фінанси', history: 'Історія документів' };
-        document.getElementById('headerTitle').textContent = 'Count • ' + (t[tab] || 'v9');
+        document.getElementById('headerTitle').textContent = 'Count • ' + (t[tab] || 'v9.1');
         render();
       }
 
@@ -979,15 +1077,26 @@
       }
 
       function renderExpenseForm() {
-        var matTotal = expDraft.lines.reduce(function (s, l) { return s + Number(l.qty) * Number(l.price); }, 0);
+        var kitTotal = (expDraft.assemblies || []).reduce(function (s, k) { return s + (k.components || []).reduce(function (a, c) { return a + Number(c.qty || 0) * Number(c.price || 0); }, 0); }, 0);
+        var matTotal = kitTotal + expDraft.lines.reduce(function (s, l) { return s + Number(l.qty) * Number(l.price); }, 0);
         var workTotal = expDraft.workLines.reduce(function (s, w) { return s + Number(w.qty) * Number(w.price); }, 0);
         var complexTotal = expDraft.complexWorks.reduce(function (s, cw) { return s + (cw.subs || []).reduce(function (a, sub) { return a + Number(sub.qty) * Number(sub.price); }, 0); }, 0);
+
+        var kitsHtml = (expDraft.assemblies || []).map(function (kit, ki) {
+          var kSum = (kit.components || []).reduce(function (a, c) { return a + Number(c.qty || 0) * Number(c.price || 0); }, 0);
+          return '<div class="kit-box"><div class="row-between"><div><strong>🧩 ' + esc(kit.name) + '</strong> <span class="badge badge-ok">' + kit.qty + ' ' + esc(kit.unit || 'компл') + '</span></div><div class="row"><strong>' + fmtMoney(kSum) + '</strong><button type="button" class="btn btn-light btn-sm" data-kit-unpack="' + ki + '" title="Повернути матеріали в список">↩</button><button type="button" class="btn btn-light btn-sm" data-kit-del="' + ki + '">✕</button></div></div>' +
+            (kit.components || []).map(function (c) {
+              var cSum = Number(c.qty || 0) * Number(c.price || 0);
+              return '<div class="kit-sub-item"><span>↳ ' + esc(c.name) + ' • ' + c.qty + ' ' + esc(c.unit) + ' × ' + fmtMoney(c.price) + '</span><strong>' + fmtMoney(cSum) + '</strong></div>';
+            }).join('') + '</div>';
+        }).join('');
 
         return '<form id="expenseForm" class="card stack">' +
           '<h2 class="card-title" style="color:#dc2626;">Розхід / Акт (Матеріали + Роботи)</h2>' +
           '<div class="grid-3"><div><label class="field-label">Номер *</label><input type="text" id="expDocNum" value="' + esc(expDraft.docNumber) + '" required></div><div><label class="field-label">Дата *</label><input type="date" id="expDate" min="' + MIN_DOC_DATE + '" value="' + esc(expDraft.date) + '" required></div><div><label class="field-label">Склад *</label><select id="expWarehouse" required>' + whOptions(expDraft.warehouseId, true) + '</select></div></div>' +
           '<div class="grid-2"><div><label class="field-label">Замовник</label><select id="expCounterparty">' + cpOptions(expDraft.counterpartyId, true) + '</select></div><div><label class="field-label">Об’єкт *</label><input type="text" id="expObject" value="' + esc(expDraft.objectName) + '" required></div></div>' +
           '<div class="grid-2"><button type="button" class="btn btn-danger" data-open-picker="exp_batches">📦 Обрати партії зі складу</button><button type="button" class="btn btn-outline-primary" id="btnOpenActAssemble">🧩 Зкомплектувати матеріали</button></div>' +
+          kitsHtml +
           expDraft.lines.map(function (l, i) {
             var sum = Number(l.qty || 0) * Number(l.price || 0);
             return '<div class="line-box"><div><strong>' + esc(formatItemTitle(l.itemId, l.name)) + '</strong><div class="muted">Прихід ' + esc(l.batchDoc || 'FIFO') + '</div></div><span class="muted">Вхід ' + fmtMoney(l.purchasePrice) + '</span><input type="number" step="0.01" value="' + l.qty + '" data-exp-qty="' + i + '"><input type="number" step="0.01" value="' + l.price + '" data-exp-price="' + i + '"><strong data-exp-sum="' + i + '" style="text-align:right;">' + fmtMoney(sum) + '</strong><button type="button" class="btn btn-light btn-sm" data-exp-del="' + i + '">✕</button></div>';
@@ -999,14 +1108,14 @@
           }).join('') +
           expDraft.complexWorks.map(function (cw, ci) {
             var cwSum = (cw.subs || []).reduce(function (a, sub) { return a + Number(sub.qty) * Number(sub.price); }, 0);
-            return '<div class="complex-box"><div class="row-between"><div class="row"><input type="text" value="' + esc(cw.title) + '" data-cw-title="' + ci + '" style="width:260px; font-weight:700;"><span class="badge badge-info">Комплекс</span></div><div class="row"><strong data-cw-total="' + ci + '">' + fmtMoney(cwSum) + '</strong><button type="button" class="btn btn-light btn-sm" data-cw-del="' + ci + '">✕</button></div></div>' +
+            return '<div class="complex-box"><div class="row-between"><div class="row"><strong>🧰 ' + esc(cw.title) + '</strong><span class="badge badge-info">Комплекс</span></div><div class="row"><strong data-cw-total="' + ci + '">' + fmtMoney(cwSum) + '</strong><button type="button" class="btn btn-outline-primary btn-sm" data-cw-edit="' + ci + '">✏️ Редагувати</button><button type="button" class="btn btn-light btn-sm" data-cw-del="' + ci + '">✕</button></div></div>' +
               (cw.subs || []).map(function (sub, si) {
                 var sSum = Number(sub.qty || 0) * Number(sub.price || 0);
                 return '<div class="subwork-row"><div><strong>↳ ' + esc(sub.name) + '</strong></div><input type="number" step="0.01" value="' + sub.qty + '" data-cw-qty="' + ci + '_' + si + '"><input type="number" step="0.01" value="' + sub.price + '" data-cw-price="' + ci + '_' + si + '"><strong data-cw-subsum="' + ci + '_' + si + '" style="text-align:right;">' + fmtMoney(sSum) + '</strong><button type="button" class="btn btn-light btn-sm" data-cw-subdel="' + ci + '_' + si + '">✕</button></div>';
               }).join('') + '</div>';
           }).join('') +
           '<label class="row" style="font-size:13px;"><input type="checkbox" id="expPayNow" ' + (expDraft.payNow ? 'checked' : '') + ' style="width:auto;"> Зафіксувати оплату (дохід)</label>' +
-          '<div id="expTotalDisplay" class="card" style="background:#fef2f2; font-weight:700;">Матеріали: ' + fmtMoney(matTotal) + ' • Роботи: ' + fmtMoney(workTotal + complexTotal) + ' • Разом: ' + fmtMoney(matTotal + workTotal + complexTotal) + '</div>' +
+          '<div id="expTotalDisplay" class="card" style="background:#fef2f2; font-weight:700;">Матеріали (з комплектаціями): ' + fmtMoney(matTotal) + ' • Роботи: ' + fmtMoney(workTotal + complexTotal) + ' • Разом: ' + fmtMoney(matTotal + workTotal + complexTotal) + '</div>' +
           '<div class="grid-2"><button type="submit" data-submit-pdf="0" class="btn btn-danger">Зберегти</button><button type="submit" data-submit-pdf="1" class="btn btn-dark">📄 Відкрити PDF</button></div>' +
         '</form>';
       }
@@ -1081,8 +1190,26 @@
         var cpLabel = cp ? (cp.role === 'client' ? 'Замовник' : (cp.role === 'supplier' ? 'Постачальник' : (doc.type === 'income' ? 'Постачальник' : 'Замовник'))) : 'Контрагент';
         var cpMetaHtml = cp ? ' • ' + esc(cpLabel) + ': <strong>' + esc(cp.name) + '</strong>' : '';
 
-        var matRows = (doc.lines || []).map(function (l, i) { return '<tr><td class="ctr">' + (i + 1) + '</td><td>' + esc(formatItemTitle(l.itemId, l.name)) + '</td><td class="ctr">' + esc(l.unit) + '</td><td class="num">' + l.qty + '</td><td class="num">' + Number(l.price).toFixed(2) + '</td><td class="num">' + Number(l.sum).toFixed(2) + '</td></tr>'; }).join('');
-        var matSum = (doc.lines || []).reduce(function (s, l) { return s + Number(l.sum || 0); }, 0);
+        var mIdx = 0, matRows = '', kitSum = 0;
+        (doc.assemblies || []).forEach(function (kit) {
+          mIdx++;
+          var kSum = (kit.components || []).reduce(function (a, c) { return a + Number(c.sum || (Number(c.qty) * Number(c.price)) || 0); }, 0);
+          kitSum += kSum;
+          matRows += '<tr class="pdf-kit-row"><td class="ctr">' + mIdx + '</td><td>🧩 Комплектація: ' + esc(kit.name) + '</td><td class="ctr">' + esc(kit.unit || 'компл') + '</td><td class="num">' + kit.qty + '</td><td class="num">' + Number(kit.price || (kSum / (kit.qty || 1))).toFixed(2) + '</td><td class="num">' + kSum.toFixed(2) + '</td></tr>';
+          (kit.components || []).forEach(function (c) {
+            var cSum = Number(c.sum || (Number(c.qty) * Number(c.price)) || 0);
+            matRows += '<tr class="pdf-kit-sub-row"><td class="ctr">—</td><td>' + esc(formatItemTitle(c.itemId, c.name)) + '</td><td class="ctr">' + esc(c.unit) + '</td><td class="num">' + c.qty + '</td><td class="num">' + Number(c.price).toFixed(2) + '</td><td class="num">' + cSum.toFixed(2) + '</td></tr>';
+          });
+        });
+
+        var lineSum = 0;
+        (doc.lines || []).forEach(function (l) {
+          mIdx++;
+          var s = Number(l.sum || 0);
+          lineSum += s;
+          matRows += '<tr><td class="ctr">' + mIdx + '</td><td>' + esc(formatItemTitle(l.itemId, l.name)) + '</td><td class="ctr">' + esc(l.unit) + '</td><td class="num">' + l.qty + '</td><td class="num">' + Number(l.price).toFixed(2) + '</td><td class="num">' + s.toFixed(2) + '</td></tr>';
+        });
+        var matSum = kitSum + lineSum;
 
         var wIdx = 0, workRows = '';
         (doc.workLines || []).forEach(function (w) {
@@ -1131,7 +1258,7 @@
         document.getElementById('btnDeleteBatchOnly').addEventListener('click', function () { executeBatchDelete(false); });
         document.getElementById('btnDeleteBatchWithDoc').addEventListener('click', function () { executeBatchDelete(true); });
         document.getElementById('btnConfirmActAssemble').addEventListener('click', confirmActAssemble);
-        document.getElementById('btnPrintPdf').addEventListener('click', function () { closeModal('settingsModal'); closeModal('confirmModal'); closeModal('alertsModal'); closeModal('batchDeleteModal'); closeModal('actAssembleModal'); setTimeout(function () { window.print(); }, 60); });
+        document.getElementById('btnPrintPdf').addEventListener('click', function () { closeModal('settingsModal'); closeModal('confirmModal'); closeModal('alertsModal'); closeModal('batchDeleteModal'); closeModal('actAssembleModal'); closeModal('complexEditModal'); setTimeout(function () { window.print(); }, 60); });
         document.getElementById('btnDocEditFromView').addEventListener('click', function () { if (viewingDocId) startEditDocument(viewingDocId); });
         document.getElementById('confirmYesBtn').addEventListener('click', function () { closeModal('confirmModal'); if (confirmAction) { confirmAction(); confirmAction = null; } });
         document.addEventListener('click', function (e) {
@@ -1153,11 +1280,42 @@
           renderActAssembleList();
         });
 
+        var cwModal = document.getElementById('complexEditModal');
+        cwModal.addEventListener('click', function (e) {
+          if (!editingComplexDraft) return;
+          if (e.target.closest('#btnCwAddSubFromCatalog')) { openPicker({ mode: 'cw_add_works' }); return; }
+          if (e.target.closest('[data-cwe-del]')) { editingComplexDraft.subs.splice(Number(e.target.closest('[data-cwe-del]').getAttribute('data-cwe-del')), 1); renderComplexEditModal(); return; }
+          if (e.target.closest('#btnSaveComplexEdit')) {
+            editingComplexDraft.title = (document.getElementById('cwEditTitle').value || '').trim() || 'Комплекс робіт';
+            if (editingComplexIdx !== null && expDraft.complexWorks[editingComplexIdx]) {
+              expDraft.complexWorks[editingComplexIdx] = editingComplexDraft;
+            }
+            editingComplexIdx = null; editingComplexDraft = null;
+            closeModal('complexEditModal');
+            render();
+          }
+        });
+        cwModal.addEventListener('input', function (e) {
+          if (!editingComplexDraft) return;
+          var t = e.target;
+          if (t.id === 'cwEditTitle') editingComplexDraft.title = t.value;
+          else if (t.hasAttribute('data-cwe-qty')) { editingComplexDraft.subs[Number(t.getAttribute('data-cwe-qty'))].qty = parseFloat(t.value) || 0; renderComplexEditModal(); }
+          else if (t.hasAttribute('data-cwe-price')) { editingComplexDraft.subs[Number(t.getAttribute('data-cwe-price'))].price = parseFloat(t.value) || 0; renderComplexEditModal(); }
+        });
+
         var main = document.getElementById('mainContent');
         main.addEventListener('click', function (e) {
           var t = e.target;
           if (t.closest('[data-submit-pdf]')) openPdfAfterSubmit = t.closest('[data-submit-pdf]').getAttribute('data-submit-pdf') === '1';
           if (t.closest('#btnOpenActAssemble')) { openActAssembleModal(); return; }
+          if (t.closest('[data-kit-unpack]')) {
+            var ki = Number(t.closest('[data-kit-unpack]').getAttribute('data-kit-unpack'));
+            var kit = expDraft.assemblies[ki];
+            if (kit) { (kit.components || []).forEach(function (c) { expDraft.lines.push(Object.assign({}, c)); }); expDraft.assemblies.splice(ki, 1); render(); }
+            return;
+          }
+          if (t.closest('[data-kit-del]')) { expDraft.assemblies.splice(Number(t.closest('[data-kit-del]').getAttribute('data-kit-del')), 1); render(); return; }
+          if (t.closest('[data-cw-edit]')) { openComplexEditModal(Number(t.closest('[data-cw-edit]').getAttribute('data-cw-edit'))); return; }
           if (t.closest('[data-dash-group]')) { var grp = t.closest('[data-dash-group]').getAttribute('data-dash-group'); finGroupFilter = finGroupFilter === grp ? 'all' : grp; render(); return; }
           if (t.closest('#btnClearDashFilter')) { finGroupFilter = 'all'; render(); return; }
           if (t.closest('[data-fin-filter]')) { finGroupFilter = t.closest('[data-fin-filter]').getAttribute('data-fin-filter'); render(); return; }
@@ -1246,7 +1404,6 @@
           else if (t.hasAttribute('data-exp-price')) { expDraft.lines[Number(t.getAttribute('data-exp-price'))].price = parseFloat(t.value) || 0; recalcExpenseTotals(); }
           else if (t.hasAttribute('data-exp-wqty')) { expDraft.workLines[Number(t.getAttribute('data-exp-wqty'))].qty = parseFloat(t.value) || 0; recalcExpenseTotals(); }
           else if (t.hasAttribute('data-exp-wprice')) { expDraft.workLines[Number(t.getAttribute('data-exp-wprice'))].price = parseFloat(t.value) || 0; recalcExpenseTotals(); }
-          else if (t.hasAttribute('data-cw-title')) { expDraft.complexWorks[Number(t.getAttribute('data-cw-title'))].title = t.value; }
           else if (t.hasAttribute('data-cw-qty')) { var p1 = t.getAttribute('data-cw-qty').split('_'); expDraft.complexWorks[Number(p1[0])].subs[Number(p1[1])].qty = parseFloat(t.value) || 0; recalcExpenseTotals(); }
           else if (t.hasAttribute('data-cw-price')) { var p2 = t.getAttribute('data-cw-price').split('_'); expDraft.complexWorks[Number(p2[0])].subs[Number(p2[1])].price = parseFloat(t.value) || 0; recalcExpenseTotals(); }
           else if (t.hasAttribute('data-wo-qty')) writeoffDraft.lines[Number(t.getAttribute('data-wo-qty'))].qty = parseFloat(t.value) || 0;
@@ -1258,39 +1415,44 @@
           var shouldOpenPdf = openPdfAfterSubmit; openPdfAfterSubmit = false;
           if (e.target.id === 'incomeForm') {
             var lines = incDraft.lines.map(function (l) { return { itemId: l.itemId, name: formatItemTitle(l.itemId, l.name), unit: l.unit, warehouseId: l.warehouseId || incDraft.warehouseId, qty: Number(l.qty), price: Number(l.price), sum: Number((l.qty * l.price).toFixed(2)) }; });
-            var doc = { id: uid('doc'), type: 'income', docNumber: incDraft.docNumber, date: normalizeDocDate(document.getElementById('incDate').value), warehouseId: incDraft.warehouseId, counterpartyId: incDraft.counterpartyId, objectName: 'Прихідний ордер', lines: lines, workLines: [], complexWorks: [], total: lines.reduce(function (s, l) { return s + l.sum; }, 0) };
+            var doc = { id: uid('doc'), type: 'income', docNumber: incDraft.docNumber, date: normalizeDocDate(document.getElementById('incDate').value), warehouseId: incDraft.warehouseId, counterpartyId: incDraft.counterpartyId, objectName: 'Прихідний ордер', lines: lines, assemblies: [], workLines: [], complexWorks: [], total: lines.reduce(function (s, l) { return s + l.sum; }, 0) };
             upsertDocument(doc); incDraft = { warehouseId: incDraft.warehouseId, counterpartyId: '', docNumber: nextDocNum('ПР'), date: todayISO(), note: '', lines: [] }; saveState(); showToast('Прихід збережено'); render(); if (shouldOpenPdf) openDocViewModal(doc.id);
           }
           if (e.target.id === 'expenseForm') {
+            var kList = (expDraft.assemblies || []).map(function (kit) {
+              var comps = (kit.components || []).map(function (c) { return Object.assign({}, c, { sum: Number((Number(c.qty || 0) * Number(c.price || 0)).toFixed(2)) }); });
+              var kSum = comps.reduce(function (a, c) { return a + c.sum; }, 0);
+              return Object.assign({}, kit, { components: comps, sum: kSum, price: Number((kSum / (kit.qty || 1)).toFixed(2)) });
+            });
             var mLines = expDraft.lines.map(function (l) { return { batchId: l.batchId, batchDoc: l.batchDoc, itemId: l.itemId, name: formatItemTitle(l.itemId, l.name), unit: l.unit, warehouseId: l.warehouseId || expDraft.warehouseId, qty: Number(l.qty), purchasePrice: Number(l.purchasePrice || 0), price: Number(l.price), sum: Number((l.qty * l.price).toFixed(2)) }; });
             var wLines = expDraft.workLines.map(function (w) { var card = getWork(w.workId); return { workId: w.workId, name: w.name, unit: w.unit, note: w.note || (card ? card.note : '') || '', qty: Number(w.qty), price: Number(w.price), sum: Number((w.qty * w.price).toFixed(2)) }; });
             var cWorks = expDraft.complexWorks.map(function (cw) {
               var subs = (cw.subs || []).map(function (sub) { return { workId: sub.workId, name: sub.name, unit: sub.unit, note: sub.note || '', qty: Number(sub.qty), price: Number(sub.price), sum: Number((sub.qty * sub.price).toFixed(2)) }; });
               return { id: cw.id || uid('cw'), title: cw.title || 'Комплекс робіт', subs: subs, sum: subs.reduce(function (a, s) { return a + s.sum; }, 0) };
             });
-            var total = mLines.reduce(function (s, l) { return s + l.sum; }, 0) + wLines.reduce(function (s, w) { return s + w.sum; }, 0) + cWorks.reduce(function (s, cw) { return s + cw.sum; }, 0);
-            var docE = { id: uid('doc'), type: 'expense', docNumber: expDraft.docNumber, date: normalizeDocDate(document.getElementById('expDate').value), warehouseId: expDraft.warehouseId, counterpartyId: expDraft.counterpartyId, objectName: expDraft.objectName, lines: mLines, workLines: wLines, complexWorks: cWorks, total: total, payNow: expDraft.payNow };
-            upsertDocument(docE); expDraft = { warehouseId: expDraft.warehouseId, counterpartyId: '', objectName: '', docNumber: nextDocNum('АКТ'), date: todayISO(), lines: [], workLines: [], complexWorks: [], payNow: false }; saveState(); showToast('Акт збережено'); render(); if (shouldOpenPdf) openDocViewModal(docE.id);
+            var total = kList.reduce(function (s, k) { return s + k.sum; }, 0) + mLines.reduce(function (s, l) { return s + l.sum; }, 0) + wLines.reduce(function (s, w) { return s + w.sum; }, 0) + cWorks.reduce(function (s, cw) { return s + cw.sum; }, 0);
+            var docE = { id: uid('doc'), type: 'expense', docNumber: expDraft.docNumber, date: normalizeDocDate(document.getElementById('expDate').value), warehouseId: expDraft.warehouseId, counterpartyId: expDraft.counterpartyId, objectName: expDraft.objectName, assemblies: kList, lines: mLines, workLines: wLines, complexWorks: cWorks, total: total, payNow: expDraft.payNow };
+            upsertDocument(docE); expDraft = { warehouseId: expDraft.warehouseId, counterpartyId: '', objectName: '', docNumber: nextDocNum('АКТ'), date: todayISO(), assemblies: [], lines: [], workLines: [], complexWorks: [], payNow: false }; saveState(); showToast('Акт збережено'); render(); if (shouldOpenPdf) openDocViewModal(docE.id);
           }
           if (e.target.id === 'writeoffForm') {
             var wLinesO = writeoffDraft.lines.map(function (l) { return { batchId: l.batchId, batchDoc: l.batchDoc, itemId: l.itemId, name: formatItemTitle(l.itemId, l.name), unit: l.unit, warehouseId: l.warehouseId || writeoffDraft.warehouseId, qty: Number(l.qty), purchasePrice: Number(l.purchasePrice || 0), price: Number(l.purchasePrice || 0), sum: Number((l.qty * (l.purchasePrice || 0)).toFixed(2)) }; });
             var tSum = writeoffDraft.toolIds.reduce(function (s, id) { var tl = state.tools.find(function (x) { return x.id === id; }); return s + (tl ? Number(tl.price || 0) : 0); }, 0);
-            var docW = { id: uid('doc'), type: 'writeoff', docNumber: writeoffDraft.docNumber, date: normalizeDocDate(document.getElementById('woDate').value), warehouseId: writeoffDraft.warehouseId, counterpartyId: '', objectName: writeoffDraft.reason, lines: wLinesO, workLines: [], complexWorks: [], toolIds: writeoffDraft.toolIds.slice(), total: wLinesO.reduce(function (s, l) { return s + l.sum; }, 0) + tSum };
+            var docW = { id: uid('doc'), type: 'writeoff', docNumber: writeoffDraft.docNumber, date: normalizeDocDate(document.getElementById('woDate').value), warehouseId: writeoffDraft.warehouseId, counterpartyId: '', objectName: writeoffDraft.reason, lines: wLinesO, assemblies: [], workLines: [], complexWorks: [], toolIds: writeoffDraft.toolIds.slice(), total: wLinesO.reduce(function (s, l) { return s + l.sum; }, 0) + tSum };
             upsertDocument(docW); writeoffDraft = { warehouseId: writeoffDraft.warehouseId, docNumber: nextDocNum('СП'), date: todayISO(), reason: 'Розхідники / знос', lines: [], toolIds: [] }; saveState(); showToast('Списання збережено'); render();
           }
           if (e.target.id === 'assemblyForm') {
             var outId = asmDraft.outputItemId || uid('item'), outName = asmDraft.outputName.trim() || 'Комплект', cost = asmDraft.components.reduce(function (s, c) { return s + Number(c.qty) * Number(c.price); }, 0);
             if (!getCatalogItem(outId)) state.catalog.unshift({ id: outId, name: outName, sku: '', category: 'Комплекти', unit: 'компл', purchasePrice: cost, salePrice: Number((cost * 1.35).toFixed(2)), minStock: 0 });
-            var docA = { id: uid('doc'), type: 'assembly', docNumber: asmDraft.docNumber, date: normalizeDocDate(document.getElementById('asmDate').value), warehouseId: asmDraft.warehouseId, objectName: 'Комплектація: ' + outName, outputItemId: outId, outputName: outName, outputQty: 1, lines: asmDraft.components, workLines: [], complexWorks: [], total: cost };
+            var docA = { id: uid('doc'), type: 'assembly', docNumber: asmDraft.docNumber, date: normalizeDocDate(document.getElementById('asmDate').value), warehouseId: asmDraft.warehouseId, objectName: 'Комплектація: ' + outName, outputItemId: outId, outputName: outName, outputQty: 1, stockConsumed: false, lines: asmDraft.components, assemblies: [], workLines: [], complexWorks: [], total: cost };
             upsertDocument(docA); asmDraft = { warehouseId: asmDraft.warehouseId, docNumber: nextDocNum('ЗБ'), date: todayISO(), outputMode: 'new', outputItemId: '', outputName: '', qty: 1, salePrice: '', components: [] }; saveState(); showToast('Комплектацію збережено'); render();
           }
           if (e.target.id === 'paymentForm') {
             var pNote = (document.getElementById('payNote').value || '').trim();
-            var docP = { id: uid('doc'), type: 'payment', docNumber: payDraft.docNumber || nextDocNum('ОП'), date: normalizeDocDate(document.getElementById('payDate').value), direction: document.getElementById('payDir').value, counterpartyId: document.getElementById('payCounterparty').value, objectName: document.getElementById('payObject').value, note: pNote, lines: [], workLines: [], complexWorks: [], total: parseFloat(document.getElementById('payAmount').value) || 0 };
+            var docP = { id: uid('doc'), type: 'payment', docNumber: payDraft.docNumber || nextDocNum('ОП'), date: normalizeDocDate(document.getElementById('payDate').value), direction: document.getElementById('payDir').value, counterpartyId: document.getElementById('payCounterparty').value, objectName: document.getElementById('payObject').value, note: pNote, lines: [], assemblies: [], workLines: [], complexWorks: [], total: parseFloat(document.getElementById('payAmount').value) || 0 };
             upsertDocument(docP); payDraft = { direction: 'in', docNumber: nextDocNum('ОП'), counterpartyId: '', docId: '', objectName: '', amount: '', method: 'Готівка', date: todayISO(), note: '' }; saveState(); showToast('Оплату збережено'); render();
           }
           if (e.target.id === 'fuelForm') {
-            var docF = { id: uid('doc'), type: 'fuel', docNumber: fuelDraft.docNumber || nextDocNum('ПЛ'), date: normalizeDocDate(document.getElementById('fuelDate').value), vehicle: (document.getElementById('fuelVehicle').value || '').trim(), odometer: parseFloat(document.getElementById('fuelOdometer').value) || 0, liters: parseFloat(document.getElementById('fuelLiters').value) || 0, note: (document.getElementById('fuelNote').value || '').trim(), objectName: (document.getElementById('fuelVehicle').value || '').trim() || 'Пальне', lines: [], workLines: [], complexWorks: [], total: parseFloat(document.getElementById('fuelAmount').value) || 0 };
+            var docF = { id: uid('doc'), type: 'fuel', docNumber: fuelDraft.docNumber || nextDocNum('ПЛ'), date: normalizeDocDate(document.getElementById('fuelDate').value), vehicle: (document.getElementById('fuelVehicle').value || '').trim(), odometer: parseFloat(document.getElementById('fuelOdometer').value) || 0, liters: parseFloat(document.getElementById('fuelLiters').value) || 0, note: (document.getElementById('fuelNote').value || '').trim(), objectName: (document.getElementById('fuelVehicle').value || '').trim() || 'Пальне', lines: [], assemblies: [], workLines: [], complexWorks: [], total: parseFloat(document.getElementById('fuelAmount').value) || 0 };
             upsertDocument(docF); fuelDraft = { docNumber: nextDocNum('ПЛ'), date: todayISO(), vehicle: '', odometer: '', liters: '', amount: '', note: '' }; saveState(); showToast('Пальне збережено'); render();
           }
         });
@@ -1306,7 +1468,7 @@
           if (e.target.closest('#btnSaveExecutor')) { state.executor = { name: (document.getElementById('execNameInput').value || '').trim(), phone: (document.getElementById('execPhoneInput').value || '').trim() }; saveState(); showToast('Реквізити збережено'); }
           if (e.target.closest('#btnAddWh')) { var n = document.getElementById('newWhInput').value.trim(); if (!n) return; state.warehouses.push({ id: uid('wh'), name: n }); saveState(); openSettingsModal(); render(); }
           if (e.target.closest('[data-del-wh]')) { var wid = e.target.closest('[data-del-wh]').getAttribute('data-del-wh'); state.warehouses = state.warehouses.filter(function (w) { return w.id !== wid; }); saveState(); openSettingsModal(); render(); }
-          if (e.target.closest('#btnDownloadJsonFile')) { var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'count-v9-backup-' + todayISO() + '.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); showToast('Бекап завантажено'); }
+          if (e.target.closest('#btnDownloadJsonFile')) { var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'count-v9_1-backup-' + todayISO() + '.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); showToast('Бекап завантажено'); }
           if (e.target.closest('#btnShowJsonText')) { var ta = document.getElementById('backupJsonText'); ta.value = JSON.stringify(state); ta.select(); }
           if (e.target.closest('#btnCopyJsonText')) { var s = JSON.stringify(state); var ta2 = document.getElementById('backupJsonText'); ta2.value = s; ta2.select(); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).catch(function () {}); showToast('JSON скопійовано'); }
           if (e.target.closest('#btnImportJsonText')) { try { state = normalizeState(JSON.parse(document.getElementById('backupJsonText').value.trim())); saveState(); closeModal('settingsModal'); showToast('Відновлено'); render(); } catch (err) { showToast('Помилка JSON', 'error'); } }
