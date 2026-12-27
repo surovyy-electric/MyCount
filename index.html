@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Count v9.3.5</title>
+  <title>Count v9.3.6</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -160,7 +160,7 @@
       <div class="brand">
         <div class="brand-icon">C</div>
         <div>
-          <h1 id="headerTitle" class="brand-title">Count v9.3.5</h1>
+          <h1 id="headerTitle" class="brand-title">Count v9.3.6</h1>
           <p class="brand-sub">Партії • Націнки категорій • Гілки актів • Працівники • ПКО • Сальдо</p>
         </div>
       </div>
@@ -468,8 +468,8 @@
   <script>
     (function () {
       'use strict';
-      var STORAGE_KEY = 'mobile_1c_v9_3_5_clean';
-      var LEGACY_KEYS = ['mobile_1c_v9_3_4_clean', 'mobile_1c_v9_3_3_clean', 'mobile_1c_v9_3_2_clean', 'mobile_1c_v9_3_1_clean', 'mobile_1c_v9_3_clean', 'mobile_1c_v9_2_clean', 'mobile_1c_v9_1_clean', 'mobile_1c_v9_clean', 'mobile_1c_v8_clean'];
+      var STORAGE_KEY = 'mobile_1c_v9_3_6_clean';
+      var LEGACY_KEYS = ['mobile_1c_v9_3_5_clean', 'mobile_1c_v9_3_4_clean', 'mobile_1c_v9_3_3_clean', 'mobile_1c_v9_3_2_clean', 'mobile_1c_v9_3_1_clean', 'mobile_1c_v9_3_clean', 'mobile_1c_v9_2_clean', 'mobile_1c_v9_1_clean', 'mobile_1c_v9_clean', 'mobile_1c_v8_clean'];
       var MIN_DOC_DATE = '2026-01-01';
       var DOC_TYPE_LABELS = {
         income: 'Прихід',
@@ -573,7 +573,7 @@
       }
 
       function getEmptyData() {
-        return { version: 9.35, executor: { name: '', phone: '' }, warehouses: [], catalog: [], categoryMarkups: {}, works: [], manufacturers: [], models: [], stock: [], counterparties: [], employees: [], documents: [], transactions: [], tools: [] };
+        return { version: 9.36, executor: { name: '', phone: '' }, warehouses: [], catalog: [], categoryMarkups: {}, works: [], manufacturers: [], models: [], stock: [], counterparties: [], employees: [], documents: [], transactions: [], tools: [] };
       }
 
       function hasLinkedPkoForAct(actDoc) {
@@ -620,8 +620,24 @@
             if (!isNaN(v)) markups[String(k).trim() || 'Інше'] = v;
           });
         }
+        var seenBatches = {};
+        var cleanStock = (Array.isArray(raw.stock) ? raw.stock : []).filter(function (s) {
+          if (!s || !s.itemId || Number(s.qty || 0) <= 0.001) return false;
+          var bid = s.batchId || uid('bat');
+          if (seenBatches[bid]) return false;
+          seenBatches[bid] = true;
+          return true;
+        }).map(function (s) {
+          return Object.assign({
+            batchId: s.batchId || uid('bat'),
+            docNumber: s.docNumber || 'Поч.',
+            date: s.date || todayISO(),
+            purchasePrice: Number(s.purchasePrice || 0),
+            qty: Number(Number(s.qty || 0).toFixed(2))
+          }, s);
+        });
         var normalized = {
-          version: 9.35,
+          version: 9.36,
           executor: { name: String(exec.name || ''), phone: String(exec.phone || '') },
           warehouses: Array.isArray(raw.warehouses) ? raw.warehouses : [],
           catalog: Array.isArray(raw.catalog) ? raw.catalog.map(function (c) { return Object.assign({ autoMarkup: false }, c); }) : [],
@@ -629,7 +645,7 @@
           works: Array.isArray(raw.works) ? raw.works : [],
           manufacturers: Array.isArray(raw.manufacturers) ? raw.manufacturers : [],
           models: Array.isArray(raw.models) ? raw.models : [],
-          stock: Array.isArray(raw.stock) ? raw.stock.map(function (s) { return Object.assign({ batchId: s.batchId || uid('bat'), docNumber: s.docNumber || 'Поч.', date: s.date || todayISO(), purchasePrice: Number(s.purchasePrice || 0) }, s); }) : [],
+          stock: cleanStock,
           counterparties: Array.isArray(raw.counterparties) ? raw.counterparties : [],
           employees: Array.isArray(raw.employees) ? raw.employees : [],
           documents: Array.isArray(raw.documents) ? raw.documents : [],
@@ -668,6 +684,41 @@
       function getLowStockItems() { return state.catalog.filter(function (c) { return Number(c.minStock || 0) > 0; }).map(function (c) { return { item: c, totalQty: getTotalStockQty(c.id) }; }).filter(function (e) { return e.totalQty <= Number(e.item.minStock || 0); }); }
       function getExpiringTools() { return state.tools.filter(function (t) { return !t.writtenOff && getDaysLeft(t.expiryDate) <= 30; }); }
       function nextDocNum(prefix) { return prefix + '-' + new Date().getFullYear() + '-' + String(state.documents.length + 1).padStart(3, '0'); }
+
+      function getItemMovementSummary(itemId) {
+        var incomeQty = 0, expenseQty = 0, writeoffQty = 0, assemblyOutQty = 0, assemblyInQty = 0, adjQty = 0;
+        state.documents.forEach(function (d) {
+          if (d.type === 'income') {
+            (d.lines || []).forEach(function (l) { if (l.itemId === itemId) incomeQty += Number(l.qty || 0); });
+          } else if (d.type === 'expense') {
+            (d.lines || []).forEach(function (l) { if (l.itemId === itemId) expenseQty += Number(l.qty || 0); });
+            (d.assemblies || []).forEach(function (kit) {
+              (kit.components || []).forEach(function (c) { if (c.itemId === itemId) expenseQty += Number(c.qty || 0) * Number(kit.qty || 1); });
+            });
+          } else if (d.type === 'writeoff') {
+            (d.lines || []).forEach(function (l) { if (l.itemId === itemId) writeoffQty += Number(l.qty || 0); });
+          } else if (d.type === 'assembly') {
+            if (d.outputItemId === itemId) assemblyInQty += Number(d.outputQty || 1);
+            (d.lines || []).forEach(function (l) { if (l.itemId === itemId) assemblyOutQty += Number(l.qty || 0); });
+          } else if (d.type === 'adjustment') {
+            (d.lines || []).forEach(function (l) { if (l.itemId === itemId) adjQty += Number(l.qty || 0); });
+          }
+        });
+        var batches = state.stock.filter(function (s) { return s.itemId === itemId; });
+        var stockQty = batches.reduce(function (s, b) { return s + Number(b.qty || 0); }, 0);
+        var calcQty = incomeQty + assemblyInQty - expenseQty - writeoffQty - assemblyOutQty - adjQty;
+        return {
+          incomeQty: Number(incomeQty.toFixed(2)),
+          expenseQty: Number(expenseQty.toFixed(2)),
+          writeoffQty: Number(writeoffQty.toFixed(2)),
+          assemblyInQty: Number(assemblyInQty.toFixed(2)),
+          assemblyOutQty: Number(assemblyOutQty.toFixed(2)),
+          adjQty: Number(adjQty.toFixed(2)),
+          stockQty: Number(stockQty.toFixed(2)),
+          calcQty: Number(calcQty.toFixed(2)),
+          batches: batches
+        };
+      }
 
       function getCounterpartyBalance(cpId) {
         var billed = 0, paid = 0;
@@ -730,8 +781,8 @@
       }
 
       function addBatchStock(whId, itemId, qty, purchasePrice, docNumber, date, docId) {
-        var q = Number(qty || 0); if (q <= 0) return;
-        state.stock.push({ id: uid('st'), batchId: uid('bat'), warehouseId: whId, itemId: itemId, qty: Number(q.toFixed(2)), purchasePrice: Number(purchasePrice || 0), docNumber: docNumber || '', date: date || todayISO(), docId: docId || '' });
+        var q = Number(qty || 0); if (q <= 0.001) return;
+        state.stock.push({ id: uid('st'), batchId: uid('bat'), warehouseId: whId || '', itemId: itemId, qty: Number(q.toFixed(2)), purchasePrice: Number(purchasePrice || 0), docNumber: docNumber || '', date: date || todayISO(), docId: docId || '' });
       }
       function consumeBatch(batchId, qty) {
         var st = state.stock.find(function (s) { return s.batchId === batchId; }); if (!st) return 0;
@@ -743,6 +794,9 @@
       function consumeFIFO(whId, itemId, qty) {
         var rem = Number(qty || 0), cost = 0;
         var batches = state.stock.filter(function (s) { return s.itemId === itemId && (!whId || s.warehouseId === whId) && Number(s.qty) > 0; }).sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
+        if (!batches.length && whId) {
+          batches = state.stock.filter(function (s) { return s.itemId === itemId && Number(s.qty) > 0; }).sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
+        }
         for (var i = 0; i < batches.length && rem > 0; i++) { var b = batches[i], take = Math.min(rem, Number(b.qty)); cost += take * Number(b.purchasePrice || 0); consumeBatch(b.batchId, take); rem = Number((rem - take).toFixed(2)); }
         return { taken: Number((qty - rem).toFixed(2)), missing: rem, cost: cost };
       }
@@ -751,7 +805,7 @@
         var docIds = {}; state.documents.forEach(function (d) { docIds[d.id] = true; });
         var catIds = {}; state.catalog.forEach(function (c) { catIds[c.id] = true; });
         return state.stock.filter(function (s) {
-          return !catIds[s.itemId] || !!(s.docId && s.docId !== 'initial' && !docIds[s.docId]) || Number(s.qty || 0) <= 0.001 || !!(s.warehouseId && !state.warehouses.some(function (w) { return w.id === s.warehouseId; }));
+          return !catIds[s.itemId] || !!(s.docId && s.docId !== 'initial' && !docIds[s.docId]) || Number(s.qty || 0) <= 0.001 || !!(s.warehouseId && state.warehouses.length && !state.warehouses.some(function (w) { return w.id === s.warehouseId; }));
         });
       }
 
@@ -801,9 +855,17 @@
 
       function revertDocumentEffects(doc) {
         if (!doc) return;
-        if (doc.type === 'income') state.stock = state.stock.filter(function (s) { return s.docId !== doc.id; });
-        else if (doc.type === 'expense') {
-          (doc.lines || []).forEach(function (l) { addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.purchasePrice || l.price, doc.docNumber || l.batchDoc, doc.date, ''); });
+        if (doc.type === 'income') {
+          state.stock = state.stock.filter(function (s) { return s.docId !== doc.id; });
+        } else if (doc.type === 'expense') {
+          (doc.lines || []).forEach(function (l) {
+            var targetBatch = l.consumedFromBatchId ? state.stock.find(function (s) { return s.batchId === l.consumedFromBatchId; }) : null;
+            if (targetBatch) {
+              targetBatch.qty = Number((Number(targetBatch.qty || 0) + Number(l.qty || 0)).toFixed(2));
+            } else {
+              addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.purchasePrice || l.price, l.batchDoc || doc.docNumber, doc.date, '');
+            }
+          });
           (doc.assemblies || []).forEach(function (kit) {
             if (kit.stockConsumed) return;
             (kit.components || []).forEach(function (c) { addBatchStock(kit.warehouseId || doc.warehouseId, c.itemId, Number(c.qty || 0) * Number(kit.qty || 1), c.purchasePrice || c.price, doc.docNumber, doc.date, ''); });
@@ -823,6 +885,7 @@
       function applyDocumentEffects(doc) {
         if (!doc) return;
         if (doc.type === 'income') {
+          state.stock = state.stock.filter(function (s) { return s.docId !== doc.id; });
           (doc.lines || []).forEach(function (l) {
             var cat = getCatalogItem(l.itemId);
             if (cat) {
@@ -833,17 +896,26 @@
           });
           state.transactions.unshift({ id: uid('tx'), type: 'expense', source: 'income_doc', docId: doc.id, date: doc.date, amount: Number(doc.total || 0), category: 'Закупка матеріалів', counterpartyId: doc.counterpartyId || '', objectName: doc.objectName || 'Прихідний ордер', note: 'Прихід ' + doc.docNumber });
         } else if (doc.type === 'expense') {
-          (doc.lines || []).forEach(function (l) { if (l.batchId && state.stock.some(function (s) { return s.batchId === l.batchId; })) consumeBatch(l.batchId, l.qty); else consumeFIFO(l.warehouseId || doc.warehouseId, l.itemId, l.qty); });
+          (doc.lines || []).forEach(function (l) {
+            var usedBatchId = '';
+            if (l.batchId && state.stock.some(function (s) { return s.batchId === l.batchId && Number(s.qty) > 0; })) {
+              consumeBatch(l.batchId, l.qty);
+              usedBatchId = l.batchId;
+            } else {
+              consumeFIFO(l.warehouseId || doc.warehouseId, l.itemId, l.qty);
+            }
+            l.consumedFromBatchId = usedBatchId;
+          });
           (doc.assemblies || []).forEach(function (kit) {
             if (kit.stockConsumed) return;
             (kit.components || []).forEach(function (c) {
               var q = Number(c.qty || 0) * Number(kit.qty || 1);
-              if (c.batchId && state.stock.some(function (s) { return s.batchId === c.batchId; })) consumeBatch(c.batchId, q);
+              if (c.batchId && state.stock.some(function (s) { return s.batchId === c.batchId && Number(s.qty) > 0; })) consumeBatch(c.batchId, q);
               else consumeFIFO(kit.warehouseId || doc.warehouseId, c.itemId, q);
             });
           });
         } else if (doc.type === 'writeoff') {
-          (doc.lines || []).forEach(function (l) { if (l.batchId && state.stock.some(function (s) { return s.batchId === l.batchId; })) consumeBatch(l.batchId, l.qty); else consumeFIFO(l.warehouseId || doc.warehouseId, l.itemId, l.qty); });
+          (doc.lines || []).forEach(function (l) { if (l.batchId && state.stock.some(function (s) { return s.batchId === l.batchId && Number(s.qty) > 0; })) consumeBatch(l.batchId, l.qty); else consumeFIFO(l.warehouseId || doc.warehouseId, l.itemId, l.qty); });
           if (Array.isArray(doc.toolIds)) state.tools.forEach(function (t) { if (doc.toolIds.indexOf(t.id) !== -1) t.writtenOff = true; });
           state.transactions.unshift({ id: uid('tx'), type: 'expense', source: 'writeoff_doc', docId: doc.id, date: doc.date, amount: Number(doc.total || 0), category: 'Списання', counterpartyId: '', objectName: doc.objectName || 'Списання', note: 'Списання ' + doc.docNumber });
         } else if (doc.type === 'assembly') {
@@ -959,7 +1031,7 @@
         else if (mode === 'exp_batches') ids.forEach(function (bid) {
           var st = state.stock.find(function (s) { return s.batchId === bid; }); if (!st) return;
           var c = getCatalogItem(st.itemId);
-          if (c) expDraft.lines.push({ batchId: st.batchId, batchDoc: st.docNumber, itemId: st.itemId, name: formatItemTitle(c), unit: c.unit, warehouseId: st.warehouseId, qty: 1, purchasePrice: st.purchasePrice, price: resolveActLineSalePrice(c.id, st.purchasePrice, c.salePrice) });
+          if (c) expDraft.lines.push({ batchId: st.batchId, batchDoc: st.docNumber, itemId: st.itemId, name: formatItemTitle(c), unit: c.unit, warehouseId: st.warehouseId, qty: Math.min(1, Number(st.qty || 1)), purchasePrice: st.purchasePrice, price: resolveActLineSalePrice(c.id, st.purchasePrice, c.salePrice) });
         });
         else if (mode === 'exp_works') {
           var wMode = document.getElementById('pickerWorkMode').value;
@@ -971,7 +1043,7 @@
         } else if (mode === 'cw_add_works' && editingComplexDraft) {
           ids.forEach(function (wid) { var w = getWork(wid); if (w) editingComplexDraft.subs.push({ workId: w.id, name: w.name, unit: w.unit, note: w.note || '', qty: 1, price: w.price }); });
           renderComplexEditModal();
-        } else if (mode === 'wo_batches') ids.forEach(function (bid) { var wst = state.stock.find(function (s) { return s.batchId === bid; }); if (!wst) return; var wc = getCatalogItem(wst.itemId); if (wc) writeoffDraft.lines.push({ batchId: wst.batchId, batchDoc: wst.docNumber, itemId: wst.itemId, name: formatItemTitle(wc), unit: wc.unit, warehouseId: wst.warehouseId, qty: 1, purchasePrice: wst.purchasePrice }); });
+        } else if (mode === 'wo_batches') ids.forEach(function (bid) { var wst = state.stock.find(function (s) { return s.batchId === bid; }); if (!wst) return; var wc = getCatalogItem(wst.itemId); if (wc) writeoffDraft.lines.push({ batchId: wst.batchId, batchDoc: wst.docNumber, itemId: wst.itemId, name: formatItemTitle(wc), unit: wc.unit, warehouseId: wst.warehouseId, qty: Math.min(1, Number(wst.qty || 1)), purchasePrice: wst.purchasePrice }); });
         else if (mode === 'asm_catalog') ids.forEach(function (id) { var ait = getCatalogItem(id); if (ait) asmDraft.components.push({ itemId: ait.id, name: formatItemTitle(ait), unit: ait.unit, qty: 1, price: ait.purchasePrice }); });
         pickerContext = null; closeModal('pickerModal'); if (mode !== 'cw_add_works') render();
       }
@@ -1069,7 +1141,7 @@
         document.querySelectorAll('.nav-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
         document.querySelectorAll('#subBar .chip').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-tab') === tab); });
         var t = { dashboard: 'Головна', warehouse: 'Склад (Партії)', catalog: 'Номенклатура', operations: 'Операції та Акти', tools: 'Інструмент', works: 'Роботи', counterparties: 'Контрагенти', employees: 'Працівники', finance: 'Фінанси', history: 'Історія документів' };
-        document.getElementById('headerTitle').textContent = 'Count • ' + (t[tab] || 'v9.3.5');
+        document.getElementById('headerTitle').textContent = 'Count • ' + (t[tab] || 'v9.3.6');
         render();
       }
 
@@ -1164,8 +1236,14 @@
         if (selectedCatItemId) {
           var selItem = getCatalogItem(selectedCatItemId);
           if (selItem) {
+            var mv = getItemMovementSummary(selItem.id);
             var docs = state.documents.filter(function (d) { return (d.lines || []).some(function (l) { return l.itemId === selItem.id; }); });
-            historyPanel = '<div class="card stack" style="border-color:#93c5fd;"><div class="row-between"><h3 class="card-title">Історія: ' + esc(formatItemTitle(selItem)) + '</h3><button type="button" class="btn btn-light btn-sm" id="btnCloseCatHist">Закрити</button></div>' + (docs.length ? docs.map(function (d) { return '<div class="alert-row"><div><strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + ' • ' + esc(getCounterpartyName(d.counterpartyId) || '') + '</span></div><button type="button" class="btn btn-light btn-sm" data-view-doc="' + esc(d.id) + '">Переглянути</button></div>'; }).join('') : '<div class="muted">Документів немає</div>') + '</div>';
+            var batchesHtml = mv.batches.length
+              ? mv.batches.map(function (b) { return '<div class="alert-row"><div><strong>Партія ' + esc(b.docNumber || 'Поч.') + '</strong> <span class="muted">' + esc(getWhName(b.warehouseId)) + ' • ' + esc(b.date || '') + '</span></div><div class="row"><strong>' + b.qty + ' ' + esc(selItem.unit) + '</strong><button type="button" class="btn btn-light btn-sm" data-del-batch="' + esc(b.batchId) + '">🗑️</button></div></div>'; }).join('')
+              : '<div class="muted">Активних партій у залишках немає.</div>';
+            historyPanel = '<div class="card stack" style="border-color:#93c5fd;"><div class="row-between"><h3 class="card-title">Історія: ' + esc(formatItemTitle(selItem)) + '</h3><button type="button" class="btn btn-light btn-sm" id="btnCloseCatHist">Закрити</button></div>' +
+              '<div class="info-box stack"><div class="row-between"><span>Приходи: <strong>' + mv.incomeQty + '</strong> • Розходи/Акти: <strong>' + mv.expenseQty + '</strong> • Списання: <strong>' + mv.writeoffQty + '</strong></span><span>Склад: <strong>' + mv.stockQty + '</strong> (за док.: <strong>' + mv.calcQty + '</strong>)</span></div>' + batchesHtml + '</div>' +
+              (docs.length ? docs.map(function (d) { return '<div class="alert-row"><div><strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + ' • ' + esc(getCounterpartyName(d.counterpartyId) || '') + '</span></div><button type="button" class="btn btn-light btn-sm" data-view-doc="' + esc(d.id) + '">Переглянути</button></div>'; }).join('') : '<div class="muted">Документів немає</div>') + '</div>';
           }
         }
         var chips = '<button type="button" class="chip ' + (catFilter === 'all' ? 'active' : '') + '" data-cat-filter="all">Всі</button>' + Object.keys(cats).map(function (k) { return '<button type="button" class="chip ' + (catFilter === k ? 'active' : '') + '" data-cat-filter="' + esc(k) + '">' + esc(k) + '</button>'; }).join('');
@@ -1691,7 +1769,7 @@
             var empId = expDraft.employeeId || '';
             var empShare = clampEmployeeShare(total, expDraft.employeeShare);
             var docE = { id: uid('doc'), type: 'expense', docNumber: expDraft.docNumber, date: normalizeDocDate(document.getElementById('expDate').value), warehouseId: expDraft.warehouseId, counterpartyId: expDraft.counterpartyId, objectName: expDraft.objectName, assemblies: kList, lines: mLines, workLines: wLines, complexWorks: cWorks, total: total, payNow: expDraft.payNow, employeeId: empId, employeeShare: empShare };
-            upsertDocument(docE); expDraft = { warehouseId: expDraft.warehouseId, counterpartyId: '', objectName: '', docNumber: nextDocNum('АКТ'), date: todayISO(), assemblies: [], lines: [], workLines: [], complexWorks: [], payNow: false, employeeId: '', employeeShare: '' }; saveState(); showToast('Акт збережено, націнки та гілку оновлено'); render(); if (shouldOpenPdf) openDocViewModal(docE.id);
+            upsertDocument(docE); expDraft = { warehouseId: expDraft.warehouseId, counterpartyId: '', objectName: '', docNumber: nextDocNum('АКТ'), date: todayISO(), assemblies: [], lines: [], workLines: [], complexWorks: [], payNow: false, employeeId: '', employeeShare: '' }; saveState(); showToast('Акт збережено, залишки списано'); render(); if (shouldOpenPdf) openDocViewModal(docE.id);
           }
           if (e.target.id === 'writeoffForm') {
             var wLinesO = writeoffDraft.lines.map(function (l) { return { batchId: l.batchId, batchDoc: l.batchDoc, itemId: l.itemId, name: formatItemTitle(l.itemId, l.name), unit: l.unit, warehouseId: l.warehouseId || writeoffDraft.warehouseId, qty: Number(l.qty), purchasePrice: Number(l.purchasePrice || 0), price: Number(l.purchasePrice || 0), sum: Number((l.qty * (l.purchasePrice || 0)).toFixed(2)) }; });
@@ -1731,7 +1809,7 @@
           var salePrice = autoMarkup ? calcMarkupPrice(purPrice, getCategoryMarkup(catName)) : (parseFloat(document.getElementById('itemSalePrice').value) || 0);
           var data = { id: id || uid('item'), name: document.getElementById('itemName').value.trim(), sku: document.getElementById('itemSku').value.trim(), category: catName, manufacturer: document.getElementById('itemManufacturer').value.trim(), model: document.getElementById('itemModel').value.trim(), unit: document.getElementById('itemUnit').value, purchasePrice: purPrice, salePrice: salePrice, autoMarkup: autoMarkup, minStock: parseFloat(document.getElementById('itemMinStock').value) || 0 };
           if (id) { var idx = state.catalog.findIndex(function (x) { return x.id === id; }); if (idx !== -1) state.catalog[idx] = data; }
-          else { state.catalog.unshift(data); if (itemModalFromIncome) incDraft.lines.push({ itemId: data.id, name: formatItemTitle(data), unit: data.unit, warehouseId: incDraft.warehouseId, qty: 1, price: data.purchasePrice }); else { var q = parseFloat(document.getElementById('itemQty').value) || 0; var wh = document.getElementById('itemWarehouse').value; if (q > 0 && wh) addBatchStock(wh, data.id, q, data.purchasePrice, 'Поч.', todayISO(), ''); } }
+          else { state.catalog.unshift(data); if (itemModalFromIncome) incDraft.lines.push({ itemId: data.id, name: formatItemTitle(data), unit: data.unit, warehouseId: incDraft.warehouseId, qty: 1, price: data.purchasePrice }); else { var q = parseFloat(document.getElementById('itemQty').value) || 0; var wh = document.getElementById('itemWarehouse').value; if (q > 0 && wh) addBatchStock(wh, data.id, q, data.purchasePrice, 'Поч.', todayISO(), 'initial'); } }
           itemModalFromIncome = false; saveState(); closeModal('itemModal'); render();
         });
         document.getElementById('workForm').addEventListener('submit', function (e) { e.preventDefault(); var id = document.getElementById('workId').value; var w = { id: id || uid('wrk'), name: document.getElementById('workName').value.trim(), unit: document.getElementById('workUnit').value.trim() || 'шт', price: parseFloat(document.getElementById('workPrice').value) || 0, note: document.getElementById('workNote').value.trim() }; if (id) { var idx = state.works.findIndex(function (x) { return x.id === id; }); if (idx !== -1) state.works[idx] = w; } else state.works.unshift(w); saveState(); closeModal('workModal'); render(); });
@@ -1745,7 +1823,7 @@
           if (e.target.closest('#btnSaveExecutor')) { state.executor = { name: (document.getElementById('execNameInput').value || '').trim(), phone: (document.getElementById('execPhoneInput').value || '').trim() }; saveState(); showToast('Реквізити збережено'); }
           if (e.target.closest('#btnAddWh')) { var n = document.getElementById('newWhInput').value.trim(); if (!n) return; state.warehouses.push({ id: uid('wh'), name: n }); saveState(); openSettingsModal(); render(); }
           if (e.target.closest('[data-del-wh]')) { var wid = e.target.closest('[data-del-wh]').getAttribute('data-del-wh'); state.warehouses = state.warehouses.filter(function (w) { return w.id !== wid; }); saveState(); openSettingsModal(); render(); }
-          if (e.target.closest('#btnDownloadJsonFile')) { var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'count-v9_3_5-backup-' + todayISO() + '.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); showToast('Бекап завантажено'); }
+          if (e.target.closest('#btnDownloadJsonFile')) { var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'count-v9_3_6-backup-' + todayISO() + '.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); showToast('Бекап завантажено'); }
           if (e.target.closest('#btnShowJsonText')) { var ta = document.getElementById('backupJsonText'); ta.value = JSON.stringify(state); ta.select(); }
           if (e.target.closest('#btnCopyJsonText')) { var s = JSON.stringify(state); var ta2 = document.getElementById('backupJsonText'); ta2.value = s; ta2.select(); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).catch(function () {}); showToast('JSON скопійовано'); }
           if (e.target.closest('#btnImportJsonText')) { try { state = normalizeState(JSON.parse(document.getElementById('backupJsonText').value.trim())); saveState(); closeModal('settingsModal'); showToast('Відновлено'); render(); } catch (err) { showToast('Помилка JSON', 'error'); } }
