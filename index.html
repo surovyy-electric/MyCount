@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Count v9.3</title>
+  <title>Count v9.3.2</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -75,6 +75,11 @@
     .badge-info { background: #dbeafe; color: #1e40af; }
     .badge-warn { background: #fef3c7; color: #92400e; }
     .item-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
+    .branch-group { display: flex; flex-direction: column; gap: 6px; }
+    .branch-parent { border-color: #93c5fd; background: #ffffff; }
+    .branch-children { position: relative; margin-left: 18px; padding-left: 14px; border-left: 2px solid #cbd5e1; display: flex; flex-direction: column; gap: 6px; }
+    .branch-child { position: relative; background: #f8fafc; border-color: #cbd5e1; }
+    .branch-child::before { content: ""; position: absolute; left: -14px; top: 20px; width: 14px; height: 2px; background: #cbd5e1; }
     .picker-row { display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: #fff; cursor: pointer; }
     .picker-row.checked { border-color: var(--primary); background: #eff6ff; }
     .picker-row input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
@@ -84,7 +89,7 @@
     .alert-row:last-child { border-bottom: none; padding-bottom: 0; }
     .line-box { display: grid; grid-template-columns: 1.4fr 130px 76px 92px 86px 36px; gap: 6px; align-items: center; background: #f8fafc; border: 1px solid var(--border); padding: 8px; border-radius: 10px; }
     .line-box-4 { display: grid; grid-template-columns: 1.5fr 84px 96px 86px 36px; gap: 6px; align-items: center; background: #f8fafc; border: 1px solid var(--border); padding: 8px; border-radius: 10px; }
-    @media (max-width: 640px) { .line-box, .line-box-4 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .line-box, .line-box-4 { grid-template-columns: 1fr 1fr; } .branch-children { margin-left: 10px; padding-left: 10px; } }
     .kit-box { background: #f0fdf4; border: 1px solid #86efac; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
     .kit-sub-item { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #166534; padding-left: 14px; }
     .complex-box { background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
@@ -153,7 +158,7 @@
       <div class="brand">
         <div class="brand-icon">C</div>
         <div>
-          <h1 id="headerTitle" class="brand-title">Count v9.3</h1>
+          <h1 id="headerTitle" class="brand-title">Count v9.3.2</h1>
           <p class="brand-sub">Партії • Комплекси • Гілки актів • ПКО • Сальдо • PDF</p>
         </div>
       </div>
@@ -434,8 +439,8 @@
   <script>
     (function () {
       'use strict';
-      var STORAGE_KEY = 'mobile_1c_v9_3_clean';
-      var LEGACY_KEYS = ['mobile_1c_v9_2_clean', 'mobile_1c_v9_1_clean', 'mobile_1c_v9_clean', 'mobile_1c_v8_clean'];
+      var STORAGE_KEY = 'mobile_1c_v9_3_2_clean';
+      var LEGACY_KEYS = ['mobile_1c_v9_3_1_clean', 'mobile_1c_v9_3_clean', 'mobile_1c_v9_2_clean', 'mobile_1c_v9_1_clean', 'mobile_1c_v9_clean', 'mobile_1c_v8_clean'];
       var MIN_DOC_DATE = '2026-01-01';
       var DOC_TYPE_LABELS = {
         income: 'Прихід',
@@ -515,7 +520,7 @@
       }
 
       function getEmptyData() {
-        return { version: 9.3, executor: { name: '', phone: '' }, warehouses: [], catalog: [], works: [], manufacturers: [], models: [], stock: [], counterparties: [], documents: [], transactions: [], tools: [] };
+        return { version: 9.32, executor: { name: '', phone: '' }, warehouses: [], catalog: [], works: [], manufacturers: [], models: [], stock: [], counterparties: [], documents: [], transactions: [], tools: [] };
       }
 
       function normalizeState(raw) {
@@ -523,7 +528,7 @@
         if (!raw || typeof raw !== 'object') return e;
         var exec = raw.executor && typeof raw.executor === 'object' ? raw.executor : {};
         return {
-          version: 9.3,
+          version: 9.32,
           executor: { name: String(exec.name || ''), phone: String(exec.phone || '') },
           warehouses: Array.isArray(raw.warehouses) ? raw.warehouses : [],
           catalog: Array.isArray(raw.catalog) ? raw.catalog : [],
@@ -574,18 +579,12 @@
             paid += Number(d.total || 0);
           }
         });
-        var diff = Number((paid - billed).toFixed(2)); // >0 переплата/аванс, <0 борг клієнта
+        var diff = Number((paid - billed).toFixed(2));
         return { billed: billed, paid: paid, diff: diff };
       }
 
       function whOptions(sel, incEmpty) { var h = incEmpty ? '<option value="">— Оберіть склад —</option>' : ''; return h + state.warehouses.map(function (w) { return '<option value="' + esc(w.id) + '"' + (w.id === sel ? ' selected' : '') + '>' + esc(w.name) + '</option>'; }).join(''); }
       function cpOptions(sel, incEmpty) { var h = incEmpty ? '<option value="">— Не вказано —</option>' : ''; return h + state.counterparties.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === sel ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join(''); }
-
-      function updateBadges() {
-        var low = getLowStockItems().length, exp = getExpiringTools().length, tot = low + exp;
-        var b = document.getElementById('headerBadge'); b.textContent = String(tot); b.classList.toggle('hidden', tot === 0);
-        document.getElementById('dotLow').classList.toggle('hidden', low === 0);
-      }
 
       function initDrafts() {
         var defWh = state.warehouses[0] ? state.warehouses[0].id : '', now = todayISO();
@@ -595,6 +594,12 @@
         if (!asmDraft.warehouseId) asmDraft.warehouseId = defWh; if (!asmDraft.date || asmDraft.date < MIN_DOC_DATE) asmDraft.date = now; if (!asmDraft.docNumber) asmDraft.docNumber = nextDocNum('ЗБ');
         if (!payDraft.date || payDraft.date < MIN_DOC_DATE) payDraft.date = now; if (!payDraft.docNumber) payDraft.docNumber = nextDocNum('ПКО');
         if (!fuelDraft.date || fuelDraft.date < MIN_DOC_DATE) fuelDraft.date = now; if (!fuelDraft.docNumber) fuelDraft.docNumber = nextDocNum('ПЛ');
+      }
+
+      function updateBadges() {
+        var low = getLowStockItems().length, exp = getExpiringTools().length, tot = low + exp;
+        var b = document.getElementById('headerBadge'); b.textContent = String(tot); b.classList.toggle('hidden', tot === 0);
+        document.getElementById('dotLow').classList.toggle('hidden', low === 0);
       }
 
       function openAlertsModal() {
@@ -715,16 +720,44 @@
         }
       }
 
+      function isChildOfAct(childDoc, actDoc) {
+        if (!childDoc || !actDoc || actDoc.type !== 'expense') return false;
+        if (childDoc.type !== 'assembly' && childDoc.type !== 'pko') return false;
+        if (childDoc.parentDocId && childDoc.parentDocId === actDoc.id) return true;
+        if (childDoc.parentDocNumber && childDoc.parentDocNumber === actDoc.docNumber) return true;
+        var kitIds = (actDoc.assemblies || []).map(function (k) { return k && k.docId; }).filter(Boolean);
+        return kitIds.indexOf(childDoc.id) !== -1;
+      }
+
       function syncLinkedDocumentsForAct(actDoc) {
         if (!actDoc || actDoc.type !== 'expense') return;
+        var kitDocIds = {};
+        (actDoc.assemblies || []).forEach(function (kit) {
+          if (kit && kit.docId) kitDocIds[kit.docId] = true;
+        });
+
         state.documents.forEach(function (d) {
-          if (d.parentDocId !== actDoc.id) return;
+          var isLinkedAssembly = d.type === 'assembly' && (
+            d.parentDocId === actDoc.id ||
+            !!kitDocIds[d.id] ||
+            (d.parentDocNumber && d.parentDocNumber === actDoc.docNumber)
+          );
+          var isLinkedPko = d.type === 'pko' && (
+            d.parentDocId === actDoc.id ||
+            (d.parentDocNumber && d.parentDocNumber === actDoc.docNumber)
+          );
+          if (!isLinkedAssembly && !isLinkedPko) return;
+
+          d.parentDocId = actDoc.id;
+          d.parentDocNumber = actDoc.docNumber;
           d.date = actDoc.date;
           d.counterpartyId = actDoc.counterpartyId || '';
           d.warehouseId = actDoc.warehouseId || d.warehouseId;
-          if (d.type === 'assembly') {
-            d.objectName = 'З Акта ' + actDoc.docNumber + ': ' + (d.outputName || actDoc.objectName || '');
-          } else if (d.type === 'pko') {
+
+          if (isLinkedAssembly) {
+            var baseName = d.outputName || actDoc.objectName || '';
+            d.objectName = 'З Акта ' + actDoc.docNumber + ': ' + baseName;
+          } else if (isLinkedPko) {
             d.objectName = actDoc.objectName || '';
             d.note = 'Оплата по Акту ' + actDoc.docNumber;
             state.transactions.forEach(function (tx) {
@@ -1013,7 +1046,7 @@
         document.querySelectorAll('.nav-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
         document.querySelectorAll('#subBar .chip').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-tab') === tab); });
         var t = { dashboard: 'Головна', warehouse: 'Склад (Партії)', catalog: 'Номенклатура', operations: 'Операції та Акти', tools: 'Інструмент', works: 'Роботи', counterparties: 'Контрагенти', finance: 'Фінанси', history: 'Історія документів' };
-        document.getElementById('headerTitle').textContent = 'Count • ' + (t[tab] || 'v9.3');
+        document.getElementById('headerTitle').textContent = 'Count • ' + (t[tab] || 'v9.3.2');
         render();
       }
 
@@ -1234,11 +1267,79 @@
         return '<div class="stack"><div class="card"><div class="grid-4"><div><div class="muted">Доходи</div><strong style="color:#15803d;">' + fmtMoney(fin.income) + '</strong></div><div><div class="muted">Витрати</div><strong style="color:#dc2626;">' + fmtMoney(fin.expense) + '</strong></div><div><div class="muted">Пальне</div><strong style="color:#b45309;">' + fmtMoney(fin.fuel) + '</strong></div><div><div class="muted">Баланс</div><strong>' + fmtMoney(fin.net) + '</strong></div></div></div><div class="chip-row">' + ['all', 'income', 'expense', 'fuel'].map(function (f) { return '<button type="button" class="chip ' + (finGroupFilter === f ? 'active' : '') + '" data-fin-filter="' + f + '">' + f + '</button>'; }).join('') + '</div>' + list.map(function (t) { return '<div class="item-card"><div class="row-between"><div><span class="badge ' + (t.type === 'income' ? 'badge-ok' : 'badge-err') + '">' + (t.type === 'income' ? 'Дохід' : 'Витрата') + '</span> <strong>' + esc(t.category) + '</strong> <span class="muted">' + esc(t.date) + '</span><div class="muted">' + esc(t.note || '') + '</div></div><strong>' + fmtMoney(t.amount) + '</strong></div></div>'; }).join('') + '</div>';
       }
 
+      function renderDocCard(d, extraClass) {
+        var cpName = getCounterpartyName(d.counterpartyId);
+        var branchTag = d.parentDocNumber ? ' • <span class="muted">Гілка: ' + esc(d.parentDocNumber) + '</span>' : '';
+        var cls = 'item-card' + (extraClass ? (' ' + extraClass) : '');
+        return '<div class="' + cls + '"><div class="row-between"><div><span class="badge ' + (d.type === 'adjustment' ? 'badge-warn' : (d.type === 'pko' ? 'badge-ok' : 'badge-info')) + '">' + esc(docTypeLabel(d.type)) + '</span> <strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + '</span>' + branchTag + '</div><strong>' + fmtMoney(d.total) + '</strong></div><div class="muted">Контрагент: <strong>' + esc(cpName || '—') + '</strong>' + (d.objectName ? ' • ' + esc(d.objectName) : '') + (d.note ? ' • ' + esc(d.note) : '') + '</div><div class="row"><button type="button" class="btn btn-dark btn-sm" data-view-doc="' + esc(d.id) + '">Переглянути</button>' + (d.type !== 'adjustment' ? '<button type="button" class="btn btn-outline-primary btn-sm" data-edit-doc="' + esc(d.id) + '">✏️ Редагувати</button>' : '') + '<button type="button" class="btn btn-light btn-sm" data-del-doc="' + esc(d.id) + '">🗑️</button></div></div>';
+      }
+
       function renderHistory() {
-        var list = state.documents.filter(function (d) { if (histTypeFilter !== 'all' && d.type !== histTypeFilter) return false; return matchQuery([d.docNumber, d.objectName, d.note, docTypeLabel(d.type), getCounterpartyName(d.counterpartyId)], histSearch); });
-        list.sort(function (a, b) { return histSort === 'date_asc' ? String(a.date || '').localeCompare(String(b.date || '')) : String(b.date || '').localeCompare(String(a.date || '')); });
+        var allDocs = state.documents.slice().sort(function (a, b) {
+          return histSort === 'date_asc'
+            ? String(a.date || '').localeCompare(String(b.date || ''))
+            : String(b.date || '').localeCompare(String(a.date || ''));
+        });
+
+        var acts = allDocs.filter(function (d) { return d.type === 'expense'; });
+        var childrenByActId = {};
+        var attachedChildIds = {};
+
+        acts.forEach(function (act) {
+          childrenByActId[act.id] = [];
+        });
+
+        allDocs.forEach(function (d) {
+          if (d.type !== 'assembly' && d.type !== 'pko') return;
+          for (var i = 0; i < acts.length; i++) {
+            if (isChildOfAct(d, acts[i])) {
+              childrenByActId[acts[i].id].push(d);
+              attachedChildIds[d.id] = true;
+              break;
+            }
+          }
+        });
+
+        var matchesFilter = function (d) {
+          if (histTypeFilter !== 'all' && d.type !== histTypeFilter) return false;
+          return matchQuery([d.docNumber, d.parentDocNumber, d.objectName, d.note, docTypeLabel(d.type), getCounterpartyName(d.counterpartyId)], histSearch);
+        };
+
+        var blocks = [];
+        var renderedIds = {};
+
+        allDocs.forEach(function (d) {
+          if (renderedIds[d.id]) return;
+
+          if (d.type === 'expense') {
+            var kids = childrenByActId[d.id] || [];
+            var actMatches = matchesFilter(d);
+            var matchedKids = kids.filter(matchesFilter);
+
+            if (actMatches || matchedKids.length > 0) {
+              var groupHtml = '<div class="branch-group">' + renderDocCard(d, 'branch-parent');
+              var visibleKids = (histTypeFilter === 'all' && !normText(histSearch)) ? kids : matchedKids;
+              if (visibleKids.length) {
+                groupHtml += '<div class="branch-children">' + visibleKids.map(function (k) {
+                  renderedIds[k.id] = true;
+                  return renderDocCard(k, 'branch-child');
+                }).join('') + '</div>';
+              }
+              groupHtml += '</div>';
+              blocks.push(groupHtml);
+            }
+            kids.forEach(function (k) { renderedIds[k.id] = true; });
+            renderedIds[d.id] = true;
+          } else if (!attachedChildIds[d.id]) {
+            if (matchesFilter(d)) {
+              blocks.push(renderDocCard(d, ''));
+            }
+            renderedIds[d.id] = true;
+          }
+        });
+
         var filters = ['all', 'income', 'expense', 'pko', 'writeoff', 'assembly', 'payment', 'fuel', 'adjustment'];
-        return '<div class="stack"><div class="row"><input type="text" id="histSearchInput" value="' + esc(histSearch) + '" placeholder="Пошук документа або контрагента..."><select id="histSortSelect" style="width:auto;"><option value="date_desc"' + (histSort === 'date_desc' ? ' selected' : '') + '>Дата ↓</option><option value="date_asc"' + (histSort === 'date_asc' ? ' selected' : '') + '>Дата ↑</option></select></div><div class="chip-row">' + filters.map(function (t) { return '<button type="button" class="chip ' + (histTypeFilter === t ? 'active' : '') + '" data-hist-filter="' + t + '">' + (t === 'all' ? 'Всі' : esc(docTypeLabel(t))) + '</button>'; }).join('') + '</div>' + list.map(function (d) { var cpName = getCounterpartyName(d.counterpartyId); return '<div class="item-card"><div class="row-between"><div><span class="badge ' + (d.type === 'adjustment' ? 'badge-warn' : (d.type === 'pko' ? 'badge-ok' : 'badge-info')) + '">' + esc(docTypeLabel(d.type)) + '</span> <strong>' + esc(d.docNumber) + '</strong> <span class="muted">' + esc(d.date) + '</span></div><strong>' + fmtMoney(d.total) + '</strong></div><div class="muted">Контрагент: <strong>' + esc(cpName || '—') + '</strong>' + (d.objectName ? ' • ' + esc(d.objectName) : '') + (d.note ? ' • ' + esc(d.note) : '') + '</div><div class="row"><button type="button" class="btn btn-dark btn-sm" data-view-doc="' + esc(d.id) + '">Переглянути</button>' + (d.type !== 'adjustment' ? '<button type="button" class="btn btn-outline-primary btn-sm" data-edit-doc="' + esc(d.id) + '">✏️ Редагувати</button>' : '') + '<button type="button" class="btn btn-light btn-sm" data-del-doc="' + esc(d.id) + '">🗑️</button></div></div>'; }).join('') + '</div>';
+        return '<div class="stack"><div class="row"><input type="text" id="histSearchInput" value="' + esc(histSearch) + '" placeholder="Пошук документа або контрагента..."><select id="histSortSelect" style="width:auto;"><option value="date_desc"' + (histSort === 'date_desc' ? ' selected' : '') + '>Дата ↓</option><option value="date_asc"' + (histSort === 'date_asc' ? ' selected' : '') + '>Дата ↑</option></select></div><div class="chip-row">' + filters.map(function (t) { return '<button type="button" class="chip ' + (histTypeFilter === t ? 'active' : '') + '" data-hist-filter="' + t + '">' + (t === 'all' ? 'Всі' : esc(docTypeLabel(t))) + '</button>'; }).join('') + '</div>' + (blocks.length ? blocks.join('') : '<div class="card muted" style="text-align:center;">Документів не знайдено.</div>') + '</div>';
       }
 
       function fillItemDatalists() { var names = {}, cats = {}, mans = {}, mods = {}; state.catalog.forEach(function (c) { if (c.name) names[c.name] = true; if (c.category) cats[c.category] = true; if (c.manufacturer) mans[c.manufacturer] = true; if (c.model) mods[c.model] = true; }); document.getElementById('itemNameList').innerHTML = Object.keys(names).map(function (x) { return '<option value="' + esc(x) + '">'; }).join(''); document.getElementById('categoryList').innerHTML = Object.keys(cats).map(function (x) { return '<option value="' + esc(x) + '">'; }).join(''); document.getElementById('manufacturerList').innerHTML = Object.keys(mans).map(function (x) { return '<option value="' + esc(x) + '">'; }).join(''); document.getElementById('modelList').innerHTML = Object.keys(mods).map(function (x) { return '<option value="' + esc(x) + '">'; }).join(''); }
@@ -1339,9 +1440,11 @@
         if (doc.type === 'expense') {
           syncLinkedDocumentsForAct(doc);
           if (doc.payNow) {
-            var existingPko = state.documents.find(function (d) { return d.type === 'pko' && d.parentDocId === doc.id; });
+            var existingPko = state.documents.find(function (d) { return d.type === 'pko' && (d.parentDocId === doc.id || d.parentDocNumber === doc.docNumber); });
             if (existingPko) {
               revertDocumentEffects(existingPko);
+              existingPko.parentDocId = doc.id;
+              existingPko.parentDocNumber = doc.docNumber;
               existingPko.date = doc.date;
               existingPko.counterpartyId = doc.counterpartyId || '';
               existingPko.objectName = doc.objectName || '';
@@ -1349,7 +1452,7 @@
               existingPko.total = Number(doc.total || 0);
               applyDocumentEffects(existingPko);
             } else {
-              var pkoDoc = { id: uid('doc'), parentDocId: doc.id, type: 'pko', docNumber: nextDocNum('ПКО'), date: doc.date, counterpartyId: doc.counterpartyId || '', objectName: doc.objectName || '', note: 'Оплата по Акту ' + doc.docNumber, lines: [], assemblies: [], workLines: [], complexWorks: [], total: Number(doc.total || 0) };
+              var pkoDoc = { id: uid('doc'), parentDocId: doc.id, parentDocNumber: doc.docNumber, type: 'pko', docNumber: nextDocNum('ПКО'), date: doc.date, counterpartyId: doc.counterpartyId || '', objectName: doc.objectName || '', note: 'Оплата по Акту ' + doc.docNumber, lines: [], assemblies: [], workLines: [], complexWorks: [], total: Number(doc.total || 0) };
               state.documents.unshift(pkoDoc);
               applyDocumentEffects(pkoDoc);
             }
@@ -1580,7 +1683,7 @@
           if (e.target.closest('#btnSaveExecutor')) { state.executor = { name: (document.getElementById('execNameInput').value || '').trim(), phone: (document.getElementById('execPhoneInput').value || '').trim() }; saveState(); showToast('Реквізити збережено'); }
           if (e.target.closest('#btnAddWh')) { var n = document.getElementById('newWhInput').value.trim(); if (!n) return; state.warehouses.push({ id: uid('wh'), name: n }); saveState(); openSettingsModal(); render(); }
           if (e.target.closest('[data-del-wh]')) { var wid = e.target.closest('[data-del-wh]').getAttribute('data-del-wh'); state.warehouses = state.warehouses.filter(function (w) { return w.id !== wid; }); saveState(); openSettingsModal(); render(); }
-          if (e.target.closest('#btnDownloadJsonFile')) { var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'count-v9_3-backup-' + todayISO() + '.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); showToast('Бекап завантажено'); }
+          if (e.target.closest('#btnDownloadJsonFile')) { var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'count-v9_3_2-backup-' + todayISO() + '.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); showToast('Бекап завантажено'); }
           if (e.target.closest('#btnShowJsonText')) { var ta = document.getElementById('backupJsonText'); ta.value = JSON.stringify(state); ta.select(); }
           if (e.target.closest('#btnCopyJsonText')) { var s = JSON.stringify(state); var ta2 = document.getElementById('backupJsonText'); ta2.value = s; ta2.select(); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).catch(function () {}); showToast('JSON скопійовано'); }
           if (e.target.closest('#btnImportJsonText')) { try { state = normalizeState(JSON.parse(document.getElementById('backupJsonText').value.trim())); saveState(); closeModal('settingsModal'); showToast('Відновлено'); render(); } catch (err) { showToast('Помилка JSON', 'error'); } }
