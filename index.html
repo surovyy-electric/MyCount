@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Count v9.3.6</title>
+  <title>Count v9.3.8</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -160,8 +160,8 @@
       <div class="brand">
         <div class="brand-icon">C</div>
         <div>
-          <h1 id="headerTitle" class="brand-title">Count v9.3.6</h1>
-          <p class="brand-sub">Партії • Націнки категорій • Гілки актів • Працівники • ПКО • Сальдо</p>
+          <h1 id="headerTitle" class="brand-title">Count v9.3.8</h1>
+          <p class="brand-sub">Анти-дубль партій • Націнки категорій • Гілки актів • Працівники • ПКО</p>
         </div>
       </div>
       <div class="header-actions">
@@ -468,8 +468,8 @@
   <script>
     (function () {
       'use strict';
-      var STORAGE_KEY = 'mobile_1c_v9_3_6_clean';
-      var LEGACY_KEYS = ['mobile_1c_v9_3_5_clean', 'mobile_1c_v9_3_4_clean', 'mobile_1c_v9_3_3_clean', 'mobile_1c_v9_3_2_clean', 'mobile_1c_v9_3_1_clean', 'mobile_1c_v9_3_clean', 'mobile_1c_v9_2_clean', 'mobile_1c_v9_1_clean', 'mobile_1c_v9_clean', 'mobile_1c_v8_clean'];
+      var STORAGE_KEY = 'mobile_1c_v9_3_8_clean';
+      var LEGACY_KEYS = ['mobile_1c_v9_3_7_clean', 'mobile_1c_v9_3_6_clean', 'mobile_1c_v9_3_5_clean', 'mobile_1c_v9_3_4_clean', 'mobile_1c_v9_3_3_clean', 'mobile_1c_v9_3_2_clean', 'mobile_1c_v9_3_1_clean', 'mobile_1c_v9_3_clean', 'mobile_1c_v9_2_clean', 'mobile_1c_v9_1_clean', 'mobile_1c_v9_clean', 'mobile_1c_v8_clean'];
       var MIN_DOC_DATE = '2026-01-01';
       var DOC_TYPE_LABELS = {
         income: 'Прихід',
@@ -573,7 +573,38 @@
       }
 
       function getEmptyData() {
-        return { version: 9.36, executor: { name: '', phone: '' }, warehouses: [], catalog: [], categoryMarkups: {}, works: [], manufacturers: [], models: [], stock: [], counterparties: [], employees: [], documents: [], transactions: [], tools: [] };
+        return { version: 9.38, executor: { name: '', phone: '' }, warehouses: [], catalog: [], categoryMarkups: {}, works: [], manufacturers: [], models: [], stock: [], counterparties: [], employees: [], documents: [], transactions: [], tools: [] };
+      }
+
+      function sanitizeStockDuplicates(rawStock, docs) {
+        var merged = {};
+        (Array.isArray(rawStock) ? rawStock : []).forEach(function (s) {
+          if (!s || !s.itemId) return;
+          var qty = Number(s.qty || 0);
+          if (qty <= 0.001) return;
+          var docNum = String(s.docNumber || '').trim();
+          var isRevertedActTail = (!s.docId || s.docId === '') && /^(АКТ|СП)-/i.test(docNum);
+          if (isRevertedActTail) return;
+          var key = [
+            s.itemId,
+            s.warehouseId || '',
+            Number(s.purchasePrice || 0).toFixed(2),
+            s.docId || 'initial',
+            docNum
+          ].join('|');
+          if (!merged[key]) {
+            merged[key] = Object.assign({}, s, {
+              batchId: s.batchId || uid('bat'),
+              docNumber: docNum || 'Поч.',
+              date: s.date || todayISO(),
+              purchasePrice: Number(s.purchasePrice || 0),
+              qty: Number(qty.toFixed(2))
+            });
+          } else {
+            merged[key].qty = Number((Number(merged[key].qty || 0) + qty).toFixed(2));
+          }
+        });
+        return Object.keys(merged).map(function (k) { return merged[k]; });
       }
 
       function hasLinkedPkoForAct(actDoc) {
@@ -620,24 +651,9 @@
             if (!isNaN(v)) markups[String(k).trim() || 'Інше'] = v;
           });
         }
-        var seenBatches = {};
-        var cleanStock = (Array.isArray(raw.stock) ? raw.stock : []).filter(function (s) {
-          if (!s || !s.itemId || Number(s.qty || 0) <= 0.001) return false;
-          var bid = s.batchId || uid('bat');
-          if (seenBatches[bid]) return false;
-          seenBatches[bid] = true;
-          return true;
-        }).map(function (s) {
-          return Object.assign({
-            batchId: s.batchId || uid('bat'),
-            docNumber: s.docNumber || 'Поч.',
-            date: s.date || todayISO(),
-            purchasePrice: Number(s.purchasePrice || 0),
-            qty: Number(Number(s.qty || 0).toFixed(2))
-          }, s);
-        });
+        var docs = Array.isArray(raw.documents) ? raw.documents : [];
         var normalized = {
-          version: 9.36,
+          version: 9.38,
           executor: { name: String(exec.name || ''), phone: String(exec.phone || '') },
           warehouses: Array.isArray(raw.warehouses) ? raw.warehouses : [],
           catalog: Array.isArray(raw.catalog) ? raw.catalog.map(function (c) { return Object.assign({ autoMarkup: false }, c); }) : [],
@@ -645,10 +661,10 @@
           works: Array.isArray(raw.works) ? raw.works : [],
           manufacturers: Array.isArray(raw.manufacturers) ? raw.manufacturers : [],
           models: Array.isArray(raw.models) ? raw.models : [],
-          stock: cleanStock,
+          stock: sanitizeStockDuplicates(raw.stock, docs),
           counterparties: Array.isArray(raw.counterparties) ? raw.counterparties : [],
           employees: Array.isArray(raw.employees) ? raw.employees : [],
-          documents: Array.isArray(raw.documents) ? raw.documents : [],
+          documents: docs,
           transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
           tools: Array.isArray(raw.tools) ? raw.tools : []
         };
@@ -783,6 +799,7 @@
       function addBatchStock(whId, itemId, qty, purchasePrice, docNumber, date, docId) {
         var q = Number(qty || 0); if (q <= 0.001) return;
         state.stock.push({ id: uid('st'), batchId: uid('bat'), warehouseId: whId || '', itemId: itemId, qty: Number(q.toFixed(2)), purchasePrice: Number(purchasePrice || 0), docNumber: docNumber || '', date: date || todayISO(), docId: docId || '' });
+        state.stock = sanitizeStockDuplicates(state.stock, state.documents);
       }
       function consumeBatch(batchId, qty) {
         var st = state.stock.find(function (s) { return s.batchId === batchId; }); if (!st) return 0;
@@ -862,20 +879,31 @@
             var targetBatch = l.consumedFromBatchId ? state.stock.find(function (s) { return s.batchId === l.consumedFromBatchId; }) : null;
             if (targetBatch) {
               targetBatch.qty = Number((Number(targetBatch.qty || 0) + Number(l.qty || 0)).toFixed(2));
-            } else {
-              addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.purchasePrice || l.price, l.batchDoc || doc.docNumber, doc.date, '');
+            } else if (l.batchId) {
+              var origBatch = state.stock.find(function (s) { return s.batchId === l.batchId; });
+              if (origBatch) origBatch.qty = Number((Number(origBatch.qty || 0) + Number(l.qty || 0)).toFixed(2));
             }
           });
           (doc.assemblies || []).forEach(function (kit) {
             if (kit.stockConsumed) return;
-            (kit.components || []).forEach(function (c) { addBatchStock(kit.warehouseId || doc.warehouseId, c.itemId, Number(c.qty || 0) * Number(kit.qty || 1), c.purchasePrice || c.price, doc.docNumber, doc.date, ''); });
+            (kit.components || []).forEach(function (c) {
+              if (c.batchId) {
+                var b = state.stock.find(function (s) { return s.batchId === c.batchId; });
+                if (b) b.qty = Number((Number(b.qty || 0) + Number(c.qty || 0) * Number(kit.qty || 1)).toFixed(2));
+              }
+            });
           });
         } else if (doc.type === 'writeoff') {
-          (doc.lines || []).forEach(function (l) { addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.purchasePrice || l.price, doc.docNumber || l.batchDoc, doc.date, ''); });
+          (doc.lines || []).forEach(function (l) {
+            if (l.batchId) {
+              var b = state.stock.find(function (s) { return s.batchId === l.batchId; });
+              if (b) b.qty = Number((Number(b.qty || 0) + Number(l.qty || 0)).toFixed(2));
+            }
+          });
           if (Array.isArray(doc.toolIds)) state.tools.forEach(function (t) { if (doc.toolIds.indexOf(t.id) !== -1) t.writtenOff = false; });
         } else if (doc.type === 'assembly') {
           if (doc.outputItemId && !doc.stockConsumed) consumeFIFO(doc.warehouseId, doc.outputItemId, doc.outputQty || 1);
-          if (!doc.stockConsumed) (doc.lines || []).forEach(function (l) { addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.price, doc.docNumber, doc.date, ''); });
+          if (!doc.stockConsumed) (doc.lines || []).forEach(function (l) { addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.price, doc.docNumber, doc.date, doc.id); });
         } else if (doc.type === 'adjustment') {
           (doc.lines || []).forEach(function (l) { if (getCatalogItem(l.itemId)) addBatchStock(l.warehouseId || doc.warehouseId, l.itemId, l.qty, l.price, l.batchDoc || doc.docNumber, doc.date, ''); });
         }
@@ -942,6 +970,7 @@
         } else if (doc.type === 'adjustment' && (doc.adjFinance === 'expense' || doc.adjFinance === 'income')) {
           state.transactions.unshift({ id: uid('tx'), type: doc.adjFinance, source: 'adjustment_doc', docId: doc.id, date: doc.date, amount: Number(doc.total || 0), category: 'Коригування залишків', counterpartyId: '', objectName: doc.objectName || 'Коригування', note: 'Коригування ' + doc.docNumber });
         }
+        state.stock = sanitizeStockDuplicates(state.stock, state.documents);
       }
 
       function isChildOfAct(childDoc, actDoc) {
@@ -1141,7 +1170,7 @@
         document.querySelectorAll('.nav-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
         document.querySelectorAll('#subBar .chip').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-tab') === tab); });
         var t = { dashboard: 'Головна', warehouse: 'Склад (Партії)', catalog: 'Номенклатура', operations: 'Операції та Акти', tools: 'Інструмент', works: 'Роботи', counterparties: 'Контрагенти', employees: 'Працівники', finance: 'Фінанси', history: 'Історія документів' };
-        document.getElementById('headerTitle').textContent = 'Count • ' + (t[tab] || 'v9.3.6');
+        document.getElementById('headerTitle').textContent = 'Count • ' + (t[tab] || 'v9.3.8');
         render();
       }
 
@@ -1481,7 +1510,7 @@
         document.getElementById('settingsModalBody').innerHTML =
           '<div class="card stack"><h3 class="card-title">Реквізити Виконавця</h3><div class="grid-2"><div><label class="field-label">Назва / ПІБ</label><input type="text" id="execNameInput" value="' + esc(exec.name) + '"></div><div><label class="field-label">Телефон</label><input type="text" id="execPhoneInput" value="' + esc(exec.phone) + '"></div></div><button type="button" class="btn btn-primary btn-sm" id="btnSaveExecutor">Зберегти реквізити</button></div>' +
           '<div class="card stack"><h3 class="card-title">Склади</h3><div class="row"><input type="text" id="newWhInput" placeholder="Назва складу"><button type="button" class="btn btn-primary" id="btnAddWh">+ Додати</button></div>' + whHtml + '</div>' +
-          '<div class="card stack"><h3 class="card-title">Резервне копіювання JSON</h3><textarea id="backupJsonText" rows="5"></textarea><div class="grid-2"><button type="button" class="btn btn-outline-primary btn-sm" id="btnDownloadJsonFile">⬇ Завантажити JSON</button><label class="btn btn-light btn-sm" style="margin:0; cursor:pointer;">⬆ Завантажити файл<input type="file" id="importJsonFileInput" accept=".json,application/json" style="display:none;"></label></div><div class="grid-3"><button type="button" class="btn btn-outline-primary btn-sm" id="btnShowJsonText">👁 Показати</button><button type="button" class="btn btn-primary btn-sm" id="btnCopyJsonText">📋 Копіювати</button><button type="button" class="btn btn-success btn-sm" id="btnImportJsonText">✅ Відновити</button></div><button type="button" class="btn btn-danger" id="btnWipeAll">🗑️ Очистити базу</button></div>';
+          '<div class="card stack"><h3 class="card-title">Резервне копіювання JSON та анти-дубль</h3><textarea id="backupJsonText" rows="5"></textarea><div class="grid-2"><button type="button" class="btn btn-outline-primary btn-sm" id="btnDownloadJsonFile">⬇ Завантажити JSON</button><label class="btn btn-light btn-sm" style="margin:0; cursor:pointer;">⬆ Завантажити файл<input type="file" id="importJsonFileInput" accept=".json,application/json" style="display:none;"></label></div><div class="grid-4"><button type="button" class="btn btn-outline-primary btn-sm" id="btnShowJsonText">👁 Показати</button><button type="button" class="btn btn-warning btn-sm" id="btnCleanJsonText">🧹 Очистити дублі</button><button type="button" class="btn btn-primary btn-sm" id="btnCopyJsonText">📋 Копіювати</button><button type="button" class="btn btn-success btn-sm" id="btnImportJsonText">✅ Відновити</button></div><button type="button" class="btn btn-danger" id="btnWipeAll">🗑️ Очистити базу</button></div>';
         openModal('settingsModal');
       }
 
@@ -1823,13 +1852,23 @@
           if (e.target.closest('#btnSaveExecutor')) { state.executor = { name: (document.getElementById('execNameInput').value || '').trim(), phone: (document.getElementById('execPhoneInput').value || '').trim() }; saveState(); showToast('Реквізити збережено'); }
           if (e.target.closest('#btnAddWh')) { var n = document.getElementById('newWhInput').value.trim(); if (!n) return; state.warehouses.push({ id: uid('wh'), name: n }); saveState(); openSettingsModal(); render(); }
           if (e.target.closest('[data-del-wh]')) { var wid = e.target.closest('[data-del-wh]').getAttribute('data-del-wh'); state.warehouses = state.warehouses.filter(function (w) { return w.id !== wid; }); saveState(); openSettingsModal(); render(); }
-          if (e.target.closest('#btnDownloadJsonFile')) { var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'count-v9_3_6-backup-' + todayISO() + '.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); showToast('Бекап завантажено'); }
-          if (e.target.closest('#btnShowJsonText')) { var ta = document.getElementById('backupJsonText'); ta.value = JSON.stringify(state); ta.select(); }
-          if (e.target.closest('#btnCopyJsonText')) { var s = JSON.stringify(state); var ta2 = document.getElementById('backupJsonText'); ta2.value = s; ta2.select(); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).catch(function () {}); showToast('JSON скопійовано'); }
-          if (e.target.closest('#btnImportJsonText')) { try { state = normalizeState(JSON.parse(document.getElementById('backupJsonText').value.trim())); saveState(); closeModal('settingsModal'); showToast('Відновлено'); render(); } catch (err) { showToast('Помилка JSON', 'error'); } }
+          if (e.target.closest('#btnDownloadJsonFile')) { var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'count-v9_3_8-backup-' + todayISO() + '.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); showToast('Бекап завантажено'); }
+          if (e.target.closest('#btnShowJsonText')) { var ta = document.getElementById('backupJsonText'); ta.value = JSON.stringify(state, null, 2); ta.select(); }
+          if (e.target.closest('#btnCleanJsonText')) {
+            try {
+              var taC = document.getElementById('backupJsonText');
+              var raw = JSON.parse(taC.value.trim());
+              var before = Array.isArray(raw.stock) ? raw.stock.length : 0;
+              var cleaned = normalizeState(raw);
+              taC.value = JSON.stringify(cleaned, null, 2);
+              showToast('Очищено: було ' + before + ' партій, стало ' + cleaned.stock.length);
+            } catch (err) { showToast('Помилка JSON', 'error'); }
+          }
+          if (e.target.closest('#btnCopyJsonText')) { var s = JSON.stringify(state, null, 2); var ta2 = document.getElementById('backupJsonText'); ta2.value = s; ta2.select(); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).catch(function () {}); showToast('JSON скопійовано'); }
+          if (e.target.closest('#btnImportJsonText')) { try { state = normalizeState(JSON.parse(document.getElementById('backupJsonText').value.trim())); saveState(); closeModal('settingsModal'); showToast('Відновлено без дублів'); render(); } catch (err) { showToast('Помилка JSON', 'error'); } }
           if (e.target.closest('#btnWipeAll')) { askConfirm('Очистити базу?', 'Усі дані будуть видалені.', function () { state = getEmptyData(); saveState(); closeModal('settingsModal'); render(); }); }
         });
-        settingsModal.addEventListener('change', function (e) { if (e.target && e.target.id === 'importJsonFileInput' && e.target.files && e.target.files[0]) { var reader = new FileReader(); reader.onload = function (ev) { try { state = normalizeState(JSON.parse(String(ev.target.result || ''))); saveState(); closeModal('settingsModal'); showToast('Бекап відновлено'); render(); } catch (err) { showToast('Помилка JSON', 'error'); } }; reader.readAsText(e.target.files[0]); } });
+        settingsModal.addEventListener('change', function (e) { if (e.target && e.target.id === 'importJsonFileInput' && e.target.files && e.target.files[0]) { var reader = new FileReader(); reader.onload = function (ev) { try { state = normalizeState(JSON.parse(String(ev.target.result || ''))); saveState(); closeModal('settingsModal'); showToast('Бекап відновлено без дублів'); render(); } catch (err) { showToast('Помилка JSON', 'error'); } }; reader.readAsText(e.target.files[0]); } });
       }
 
       document.addEventListener('DOMContentLoaded', function () { state = loadState(); bindEvents(); render(); });
