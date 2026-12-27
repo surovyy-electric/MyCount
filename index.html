@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Count v9.3.3</title>
+  <title>Count v9.3.4</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -159,7 +159,7 @@
       <div class="brand">
         <div class="brand-icon">C</div>
         <div>
-          <h1 id="headerTitle" class="brand-title">Count v9.3.3</h1>
+          <h1 id="headerTitle" class="brand-title">Count v9.3.4</h1>
           <p class="brand-sub">Партії • Комплекси • Гілки актів • Працівники • ПКО • Сальдо</p>
         </div>
       </div>
@@ -460,8 +460,8 @@
   <script>
     (function () {
       'use strict';
-      var STORAGE_KEY = 'mobile_1c_v9_3_3_clean';
-      var LEGACY_KEYS = ['mobile_1c_v9_3_2_clean', 'mobile_1c_v9_3_1_clean', 'mobile_1c_v9_3_clean', 'mobile_1c_v9_2_clean', 'mobile_1c_v9_1_clean', 'mobile_1c_v9_clean', 'mobile_1c_v8_clean'];
+      var STORAGE_KEY = 'mobile_1c_v9_3_4_clean';
+      var LEGACY_KEYS = ['mobile_1c_v9_3_3_clean', 'mobile_1c_v9_3_2_clean', 'mobile_1c_v9_3_1_clean', 'mobile_1c_v9_3_clean', 'mobile_1c_v9_2_clean', 'mobile_1c_v9_1_clean', 'mobile_1c_v9_clean', 'mobile_1c_v8_clean'];
       var MIN_DOC_DATE = '2026-01-01';
       var DOC_TYPE_LABELS = {
         income: 'Прихід',
@@ -542,15 +542,48 @@
       }
 
       function getEmptyData() {
-        return { version: 9.33, executor: { name: '', phone: '' }, warehouses: [], catalog: [], works: [], manufacturers: [], models: [], stock: [], counterparties: [], employees: [], documents: [], transactions: [], tools: [] };
+        return { version: 9.34, executor: { name: '', phone: '' }, warehouses: [], catalog: [], works: [], manufacturers: [], models: [], stock: [], counterparties: [], employees: [], documents: [], transactions: [], tools: [] };
+      }
+
+      function hasLinkedPkoForAct(actDoc) {
+        if (!actDoc || actDoc.type !== 'expense') return false;
+        return state.documents.some(function (d) {
+          return d.type === 'pko' && (
+            d.parentDocId === actDoc.id ||
+            (d.parentDocNumber && d.parentDocNumber === actDoc.docNumber)
+          );
+        });
+      }
+
+      function deduplicateActIncomeTransactions(data) {
+        if (!data || !Array.isArray(data.documents) || !Array.isArray(data.transactions)) return;
+        var actById = {};
+        data.documents.forEach(function (d) { if (d.type === 'expense') actById[d.id] = d; });
+        var pkoActIds = {};
+        data.documents.forEach(function (d) {
+          if (d.type !== 'pko') return;
+          if (d.parentDocId) pkoActIds[d.parentDocId] = true;
+          if (d.parentDocNumber) {
+            data.documents.forEach(function (a) {
+              if (a.type === 'expense' && a.docNumber === d.parentDocNumber) pkoActIds[a.id] = true;
+            });
+          }
+        });
+        data.transactions = data.transactions.filter(function (tx) {
+          if (tx && tx.source === 'expense_doc' && tx.type === 'income') {
+            var act = actById[tx.docId];
+            if (pkoActIds[tx.docId] || (act && act.payNow)) return false;
+          }
+          return true;
+        });
       }
 
       function normalizeState(raw) {
         var e = getEmptyData();
         if (!raw || typeof raw !== 'object') return e;
         var exec = raw.executor && typeof raw.executor === 'object' ? raw.executor : {};
-        return {
-          version: 9.33,
+        var normalized = {
+          version: 9.34,
           executor: { name: String(exec.name || ''), phone: String(exec.phone || '') },
           warehouses: Array.isArray(raw.warehouses) ? raw.warehouses : [],
           catalog: Array.isArray(raw.catalog) ? raw.catalog : [],
@@ -564,6 +597,8 @@
           transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
           tools: Array.isArray(raw.tools) ? raw.tools : []
         };
+        deduplicateActIncomeTransactions(normalized);
+        return normalized;
       }
 
       function loadState() {
@@ -571,7 +606,9 @@
           var raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) { for (var i = 0; i < LEGACY_KEYS.length; i++) { var l = localStorage.getItem(LEGACY_KEYS[i]); if (l) { raw = l; break; } } }
           if (!raw) { var empty = getEmptyData(); localStorage.setItem(STORAGE_KEY, JSON.stringify(empty)); return empty; }
-          return normalizeState(JSON.parse(raw));
+          var parsed = normalizeState(JSON.parse(raw));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          return parsed;
         } catch (err) {
           document.getElementById('globalErrorBanner').textContent = 'Помилка читання сховища: ' + err.message;
           document.getElementById('globalErrorBanner').classList.remove('hidden');
@@ -599,7 +636,7 @@
           if (d.counterpartyId !== cpId) return;
           if (d.type === 'expense') {
             billed += Number(d.total || 0);
-            if (d.payNow) paid += Number(d.total || 0);
+            if (d.payNow && !hasLinkedPkoForAct(d)) paid += Number(d.total || 0);
           } else if (d.type === 'pko' || (d.type === 'payment' && d.direction === 'in')) {
             paid += Number(d.total || 0);
           }
@@ -759,13 +796,7 @@
               else consumeFIFO(kit.warehouseId || doc.warehouseId, c.itemId, q);
             });
           });
-          if (doc.payNow) {
-            var totalPay = Number(doc.total || 0);
-            var empShare = clampEmployeeShare(totalPay, doc.employeeShare);
-            var netIncome = Number((totalPay - empShare).toFixed(2));
-            state.transactions.unshift({ id: uid('tx'), type: 'income', source: 'expense_doc', docId: doc.id, date: doc.date, amount: netIncome, category: 'Реалізація по Акту', counterpartyId: doc.counterpartyId || '', objectName: doc.objectName || '', note: 'Акт ' + doc.docNumber + (empShare > 0 ? ' (чистий дохід після виплати працівнику)' : '') });
-            pushEmployeeSalaryTx(doc, doc.employeeId, empShare, 'Акт ' + doc.docNumber);
-          }
+          // При payNow оплата фіксується окремим пов'язаним ПКО, щоб не дублювати дохід по гілці Акта.
         } else if (doc.type === 'writeoff') {
           (doc.lines || []).forEach(function (l) { if (l.batchId && state.stock.some(function (s) { return s.batchId === l.batchId; })) consumeBatch(l.batchId, l.qty); else consumeFIFO(l.warehouseId || doc.warehouseId, l.itemId, l.qty); });
           if (Array.isArray(doc.toolIds)) state.tools.forEach(function (t) { if (doc.toolIds.indexOf(t.id) !== -1) t.writtenOff = true; });
@@ -1014,7 +1045,7 @@
         document.querySelectorAll('.nav-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
         document.querySelectorAll('#subBar .chip').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-tab') === tab); });
         var t = { dashboard: 'Головна', warehouse: 'Склад (Партії)', catalog: 'Номенклатура', operations: 'Операції та Акти', tools: 'Інструмент', works: 'Роботи', counterparties: 'Контрагенти', employees: 'Працівники', finance: 'Фінанси', history: 'Історія документів' };
-        document.getElementById('headerTitle').textContent = 'Count • ' + (t[tab] || 'v9.3.3');
+        document.getElementById('headerTitle').textContent = 'Count • ' + (t[tab] || 'v9.3.4');
         render();
       }
 
@@ -1152,7 +1183,7 @@
               (cw.subs || []).map(function (sub, si) { var sSum = Number(sub.qty || 0) * Number(sub.price || 0); return '<div class="subwork-row"><div><strong>↳ ' + esc(sub.name) + '</strong></div><input type="number" step="0.01" value="' + sub.qty + '" data-cw-qty="' + ci + '_' + si + '"><input type="number" step="0.01" value="' + sub.price + '" data-cw-price="' + ci + '_' + si + '"><strong data-cw-subsum="' + ci + '_' + si + '" style="text-align:right;">' + fmtMoney(sSum) + '</strong><button type="button" class="btn btn-light btn-sm" data-cw-subdel="' + ci + '_' + si + '">✕</button></div>'; }).join('') + '</div>';
           }).join('') +
           '<div class="split-box">' +
-            '<label class="row" style="font-size:13px; font-weight:700;"><input type="checkbox" id="expPayNow" ' + (expDraft.payNow ? 'checked' : '') + ' style="width:auto;"> Зафіксувати оплату (сформує ПКО в історії документів)</label>' +
+            '<label class="row" style="font-size:13px; font-weight:700;"><input type="checkbox" id="expPayNow" ' + (expDraft.payNow ? 'checked' : '') + ' style="width:auto;"> Зафіксувати оплату (сформує ПКО в історії документів, без дублювання доходу)</label>' +
             '<div class="grid-2">' +
               '<div><label class="field-label">Працівник (частка / зарплата)</label><select id="expEmployee">' + empOptions(expDraft.employeeId, true) + '</select></div>' +
               '<div><label class="field-label">Сума виплати працівнику (грн)</label><input type="number" id="expEmployeeShare" step="0.01" min="0" value="' + esc(expDraft.employeeShare) + '" placeholder="0"></div>' +
@@ -1602,7 +1633,7 @@
           if (e.target.closest('#btnSaveExecutor')) { state.executor = { name: (document.getElementById('execNameInput').value || '').trim(), phone: (document.getElementById('execPhoneInput').value || '').trim() }; saveState(); showToast('Реквізити збережено'); }
           if (e.target.closest('#btnAddWh')) { var n = document.getElementById('newWhInput').value.trim(); if (!n) return; state.warehouses.push({ id: uid('wh'), name: n }); saveState(); openSettingsModal(); render(); }
           if (e.target.closest('[data-del-wh]')) { var wid = e.target.closest('[data-del-wh]').getAttribute('data-del-wh'); state.warehouses = state.warehouses.filter(function (w) { return w.id !== wid; }); saveState(); openSettingsModal(); render(); }
-          if (e.target.closest('#btnDownloadJsonFile')) { var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'count-v9_3_3-backup-' + todayISO() + '.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); showToast('Бекап завантажено'); }
+          if (e.target.closest('#btnDownloadJsonFile')) { var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'count-v9_3_4-backup-' + todayISO() + '.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); showToast('Бекап завантажено'); }
           if (e.target.closest('#btnShowJsonText')) { var ta = document.getElementById('backupJsonText'); ta.value = JSON.stringify(state); ta.select(); }
           if (e.target.closest('#btnCopyJsonText')) { var s = JSON.stringify(state); var ta2 = document.getElementById('backupJsonText'); ta2.value = s; ta2.select(); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).catch(function () {}); showToast('JSON скопійовано'); }
           if (e.target.closest('#btnImportJsonText')) { try { state = normalizeState(JSON.parse(document.getElementById('backupJsonText').value.trim())); saveState(); closeModal('settingsModal'); showToast('Відновлено'); render(); } catch (err) { showToast('Помилка JSON', 'error'); } }
